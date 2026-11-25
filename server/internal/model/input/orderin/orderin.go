@@ -112,6 +112,7 @@ type DetailModel struct {
 	Remark            string      `json:"remark" dc:"备注"`
 	CreatedBy         int64       `json:"createdBy" dc:"创建人"`
 	DispatcherId      int64       `json:"dispatcherId" dc:"最近派单员"`
+	DispatcherName    string      `json:"dispatcherName" dc:"最近派单员姓名"`
 }
 
 // ==================== 流水 ====================

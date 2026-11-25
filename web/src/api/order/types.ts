@@ -75,6 +75,7 @@ export interface OrderDetail extends OrderListItem {
   remark: string
   createdBy: number
   dispatcherId: number
+  dispatcherName: string
 }
 
 /** 列表响应 */

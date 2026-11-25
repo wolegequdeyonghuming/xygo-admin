@@ -350,6 +350,7 @@ func (s *sOrder) View(ctx context.Context, id int64) (*in.DetailModel, error) {
 	detail.Remark = order.Remark
 	detail.CreatedBy = order.CreatedBy
 	detail.DispatcherId = order.DispatcherId
+	detail.DispatcherName = userNameById(ctx, order.DispatcherId)
 	return detail, nil
 }
 

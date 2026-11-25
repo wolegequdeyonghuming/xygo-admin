@@ -31,6 +31,12 @@
         @pagination:current-change="handleCurrentChange"
       />
     </ElCard>
+
+    <OrderDetailDialog
+      v-model:visible="detailVisible"
+      :order-id="detailOrderId"
+      @action="handleDetailAction"
+    />
   </div>
 </template>
 
@@ -43,6 +49,7 @@
   import { ACTION_LABEL, ACTION_ORDER, APPOINT_RESULT_NAME, VISIT_RESULT_NAME } from '../constants'
   import OrderSearch from './order-search.vue'
   import OrderStatusTag from './order-status-tag.vue'
+  import OrderDetailDialog from './order-detail-dialog.vue'
 
   const props = defineProps<{ statuses?: number[]; lockStatus?: boolean }>()
   const emit = defineEmits<{
@@ -60,6 +67,8 @@
     visitRange: [] as string[]
   })
 
+  const detailVisible = ref(false)
+  const detailOrderId = ref('')
   const canRecord = ref(false)
   const canExport = ref(false)
   const exporting = ref(false)
@@ -90,6 +99,16 @@
   }
 
   // 操作按钮列渲染
+  function onOpenDetail(row: OrderListItem) {
+    detailOrderId.value = row.id
+    detailVisible.value = true
+  }
+
+  function handleDetailAction(code: string, row: OrderListItem) {
+    detailVisible.value = false
+    emit('action', code, row)
+  }
+
   const OperationButtons = defineComponent({
     props: { row: { type: Object, required: true }, onDetail: { type: Function, required: true }, onAction: { type: Function, required: true } },
     setup(p) {
@@ -205,7 +224,7 @@
           label: '操作',
           width: 240,
           fixed: 'right',
-          formatter: (row: OrderListItem) => h(OperationButtons, { row, onDetail: () => emit('detail', row), onAction: (code: string) => emit('action', code, row) })
+          formatter: (row: OrderListItem) => h(OperationButtons, { row, onDetail: () => onOpenDetail(row), onAction: (code: string) => emit('action', code, row) })
         }
       ]
     }
