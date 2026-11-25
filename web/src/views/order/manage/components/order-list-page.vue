@@ -1,0 +1,254 @@
+<!-- +----------------------------------------------------------------------
+  | XYGo Admin [ Vue3 + GoFrame 企业级中后台管理系统 ]
+  +----------------------------------------------------------------------
+  | Copyright (c) 2026 大连星韵网络科技有限公司 All rights reserved.
+  +----------------------------------------------------------------------
+  | Licensed ( https://opensource.org/licenses/MIT )
+  +----------------------------------------------------------------------
+  | Author: 喜羊羊 <751300685@qq.com>
+  +---------------------------------------------------------------------- -->
+<!-- 订单列表主体，四个入口共用 -->
+<template>
+  <div class="art-full-height">
+    <OrderSearch v-model="searchForm" :lock-status="lockStatus" @search="handleSearch" @reset="handleReset" />
+
+    <ElCard class="art-table-card" shadow="never">
+      <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="refreshData">
+        <template #left>
+          <ElSpace wrap>
+            <ElButton v-if="canRecord" type="primary" v-ripple @click="emit('record')">录单</ElButton>
+            <ElButton v-if="canExport" :loading="exporting" v-ripple @click="handleExport">导出</ElButton>
+          </ElSpace>
+        </template>
+      </ArtTableHeader>
+
+      <ArtTable
+        :loading="loading"
+        :data="data"
+        :columns="columns"
+        :pagination="pagination"
+        @pagination:size-change="handleSizeChange"
+        @pagination:current-change="handleCurrentChange"
+      />
+    </ElCard>
+  </div>
+</template>
+
+<script setup lang="ts">
+  import { useTable } from '@/hooks/core/useTable'
+  import { fetchOrderList, fetchMyPerm, exportOrders } from '@/api/order/manage'
+  import type { OrderListItem } from '@/api/order/types'
+  import { ElButton, ElDropdown, ElDropdownItem, ElDropdownMenu, ElMessage } from 'element-plus'
+  import { formatTimestamp } from '@/utils/time'
+  import { ACTION_LABEL, ACTION_ORDER, APPOINT_RESULT_NAME, VISIT_RESULT_NAME } from '../constants'
+  import OrderSearch from './order-search.vue'
+  import OrderStatusTag from './order-status-tag.vue'
+
+  const props = defineProps<{ statuses?: number[]; lockStatus?: boolean }>()
+  const emit = defineEmits<{
+    record: []
+    detail: [row: OrderListItem]
+    action: [code: string, row: OrderListItem]
+  }>()
+
+  const searchForm = ref({
+    statuses: props.statuses ? [...props.statuses] : [],
+    keyword: undefined as string | undefined,
+    area: undefined as number | undefined,
+    businessType: undefined as string | undefined,
+    scheduleRange: [] as string[],
+    visitRange: [] as string[]
+  })
+
+  const canRecord = ref(false)
+  const canExport = ref(false)
+  const exporting = ref(false)
+
+  onMounted(async () => {
+    try {
+      const res = await fetchMyPerm()
+      canRecord.value = !!res?.perms?.record
+      canExport.value = !!res?.perms?.export
+    } catch {
+      canRecord.value = false
+      canExport.value = false
+    }
+  })
+
+  function buildParams() {
+    const s = searchForm.value
+    return {
+      statuses: (s.statuses || []).join(','),
+      keyword: s.keyword,
+      area: s.area,
+      businessType: s.businessType,
+      scheduleDateStart: s.scheduleRange?.[0],
+      scheduleDateEnd: s.scheduleRange?.[1],
+      visitDateStart: s.visitRange?.[0],
+      visitDateEnd: s.visitRange?.[1]
+    }
+  }
+
+  // 操作按钮列渲染
+  const OperationButtons = defineComponent({
+    props: { row: { type: Object, required: true }, onDetail: { type: Function, required: true }, onAction: { type: Function, required: true } },
+    setup(p) {
+      return () => {
+        const row = p.row as OrderListItem
+        const buttons: any[] = [h(ElButton, { link: true, type: 'primary', onClick: () => p.onDetail() }, () => '查看')]
+        const actions = (row.actions || [])
+          .filter((a) => a.enabled)
+          .sort((a, b) => ACTION_ORDER.indexOf(a.code) - ACTION_ORDER.indexOf(b.code))
+        const shown = actions.slice(0, 2)
+        for (const a of shown) {
+          buttons.push(
+            h(ElButton, { link: true, type: a.code === 'delete' ? 'danger' : 'primary', onClick: () => p.onAction(a.code) }, () => a.label || ACTION_LABEL[a.code] || a.code)
+          )
+        }
+        const rest = actions.slice(2)
+        if (rest.length) {
+          buttons.push(
+            h(ElDropdown, { trigger: 'click', onCommand: (code: string) => p.onAction(code) }, {
+              default: () => h(ElButton, { link: true, type: 'primary' }, () => `更多 ${'\u25BC'}`),
+              dropdown: () => h(ElDropdownMenu, {}, () => rest.map((a) => h(ElDropdownItem, { command: a.code }, () => a.label || ACTION_LABEL[a.code] || a.code)))
+            })
+          )
+        }
+        return h('div', { class: 'flex items-center gap-1' }, buttons)
+      }
+    }
+  })
+
+
+  const {
+    columns,
+    columnChecks,
+    data,
+    loading,
+    pagination,
+    searchParams,
+    resetSearchParams,
+    handleSizeChange,
+    handleCurrentChange,
+    refreshData,
+    getData
+  } = useTable({
+    core: {
+      apiFn: fetchOrderList,
+      apiParams: {
+        page: 1,
+        pageSize: 20,
+        ...buildParams()
+      },
+      paginationKey: { current: 'page', size: 'pageSize' },
+      columnsFactory: () => [
+        {
+          prop: 'orderNo',
+          label: '订单编号',
+          width: 150
+        },
+        {
+          prop: 'customerName',
+          label: '客户',
+          width: 100
+        },
+        {
+          prop: 'contactPhone',
+          label: '联系电话',
+          width: 130
+        },
+        {
+          prop: 'areaLabel',
+          label: '区域',
+          width: 90,
+          formatter: (row: OrderListItem) => row.areaLabel || '—'
+        },
+        {
+          prop: 'businessType',
+          label: '预约业务',
+          minWidth: 110,
+          showOverflowTooltip: true,
+          formatter: (row: OrderListItem) => row.businessType || '—'
+        },
+        {
+          prop: 'orderStatus',
+          label: '状态',
+          width: 110,
+          formatter: (row: OrderListItem) => h(OrderStatusTag, { status: row.orderStatus })
+        },
+        {
+          prop: 'handlerName',
+          label: '当前责任人',
+          width: 110,
+          formatter: (row: OrderListItem) => row.handlerName || '—'
+        },
+        {
+          prop: 'appointResult',
+          label: '预约结果',
+          width: 90,
+          formatter: (row: OrderListItem) => APPOINT_RESULT_NAME[row.appointResult] || '—'
+        },
+        {
+          prop: 'visitResult',
+          label: '上门结果',
+          width: 90,
+          formatter: (row: OrderListItem) => VISIT_RESULT_NAME[row.visitResult] || '—'
+        },
+        {
+          prop: 'updatedAt',
+          label: '更新时间',
+          width: 170,
+          formatter: (row: OrderListItem) => formatTimestamp(row.updatedAt)
+        },
+        {
+          prop: 'operation',
+          label: '操作',
+          width: 240,
+          fixed: 'right',
+          formatter: (row: OrderListItem) => h(OperationButtons, { row, onDetail: () => emit('detail', row), onAction: (code: string) => emit('action', code, row) })
+        }
+      ]
+    }
+  })
+
+  function currentParams() {
+    return { ...searchParams, ...buildParams() }
+  }
+
+  function handleSearch() {
+    Object.assign(searchParams, buildParams())
+    getData()
+  }
+
+  function handleReset() {
+    searchForm.value = {
+      statuses: props.statuses ? [...props.statuses] : [],
+      keyword: undefined,
+      area: undefined,
+      businessType: undefined,
+      scheduleRange: [],
+      visitRange: []
+    }
+    resetSearchParams()
+  }
+
+  async function handleExport() {
+    if (exporting.value) return
+    exporting.value = true
+    try {
+      const blob = await exportOrders({ ...currentParams(), page: 1, pageSize: 5000 })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `订单导出-${Date.now()}.xlsx`
+      link.click()
+      URL.revokeObjectURL(url)
+    } catch {
+      ElMessage.error('导出失败')
+    } finally {
+      exporting.value = false
+    }
+  }
+
+  defineExpose({ refreshData })
+</script>

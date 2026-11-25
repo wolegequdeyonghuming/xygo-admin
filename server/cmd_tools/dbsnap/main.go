@@ -27,11 +27,13 @@ type roleRow struct {
 }
 
 type menuRow struct {
-	Id        int64  `json:"id"`
-	Title     string `json:"title"`
-	Path      string `json:"path"`
+	Id       int64  `json:"id"`
+	ParentId int64  `json:"parent_id"`
+	Type     int    `json:"type"`
+	Title    string `json:"title"`
+	Path     string `json:"path"`
 	Component string `json:"component"`
-	Perms     string `json:"perms"`
+	Perms    string `json:"perms"`
 }
 
 type userRoleRow struct {
@@ -68,9 +70,9 @@ func main() {
 
 	fmt.Println("== menus ==")
 	var menus []menuRow
-	_ = db.Model("xy_admin_menu").Fields("id,title,path,component,perms").Where("id >= ?", 9000).OrderAsc("id").Scan(&menus)
+	_ = db.Model("xy_admin_menu").Fields("id,parent_id,type,title,path,component,perms").Where("id >= ?", 9000).OrderAsc("id").Scan(&menus)
 	for _, m := range menus {
-		fmt.Printf("  %d\t%s\t%s\t%s\n", m.Id, m.Title, m.Path, m.Component)
+		fmt.Printf("  id=%d parent=%d type=%d\t%s\t%s\t%s\n", m.Id, m.ParentId, m.Type, m.Title, m.Path, m.Component)
 	}
 
 	c1, _ := db.Model("xy_order_scope").Count()
@@ -104,5 +106,12 @@ func main() {
 	_ = db.Model("xy_admin_notice").Fields("id,receiver_id,title,biz_type,biz_id,link").OrderDesc("id").Limit(5).Scan(&notices)
 	for _, n := range notices {
 		fmt.Printf("  id=%d receiver=%d title=%s biz=%s/%d link=%s\n", n.Id, n.ReceiverId, n.Title, n.BizType, n.BizId, n.Link)
+	}
+
+	fmt.Println("== order menus anywhere ==")
+	var orderMenus []menuRow
+	_ = db.Model("xy_admin_menu").Fields("id,parent_id,type,title,path,component,perms").Where("title LIKE ? OR component LIKE ? OR path LIKE ?", "%订单%", "%order%", "%order%").OrderAsc("id").Scan(&orderMenus)
+	for _, m := range orderMenus {
+		fmt.Printf("  id=%d parent=%d type=%d\t%s\t%s\t%s\n", m.Id, m.ParentId, m.Type, m.Title, m.Path, m.Component)
 	}
 }

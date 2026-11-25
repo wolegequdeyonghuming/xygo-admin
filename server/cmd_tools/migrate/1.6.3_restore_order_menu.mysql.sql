@@ -1,0 +1,23 @@
+-- 幂等重建订单菜单（清理误删后可重复执行）
+INSERT INTO xy_admin_menu (id, parent_id, type, title, name, path, component, resource, icon, hidden, keep_alive, redirect, frame_src, perms, is_frame, affix, show_badge, badge_text, active_path, hide_tab, is_full_page, sort, status, remark, created_by, updated_by, create_time, update_time) VALUES
+(9001, 0, 1, '订单管理', 'OrderDir', '/order', '', '', 'mdi:clipboard-text-outline', 0, 0, '', '', '', 0, 0, 0, '', '', 0, 0, 2, 1, '', 0, 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+(9002, 9001, 2, '订单列表', 'OrderManage', 'manage/index', '/order/manage/index', '', '', 0, 0, '', '', '["GET /admin/order/list","GET /admin/order/view"]', 0, 0, 0, '', '/order/manage/index', 0, 0, 1, 1, '', 0, 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+(9003, 9001, 2, '待跟进', 'OrderFollow', 'follow', '/order/manage/follow/index', '', '', 0, 0, '', '', '["GET /admin/order/list"]', 0, 0, 0, '', '/order/manage/index', 0, 0, 2, 1, '', 0, 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+(9004, 9001, 2, '未成交', 'OrderClosed', 'closed', '/order/manage/closed/index', '', '', 0, 0, '', '', '["GET /admin/order/list"]', 0, 0, 0, '', '/order/manage/index', 0, 0, 3, 1, '', 0, 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+(9005, 9001, 2, '已完成', 'OrderCompleted', 'completed', '/order/manage/completed/index', '', '', 0, 0, '', '', '["GET /admin/order/list"]', 0, 0, 0, '', '/order/manage/index', 0, 0, 4, 1, '', 0, 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+(9006, 9001, 1, '订单配置', 'OrderConfigDir', '/order/config', '', '', '', 0, 0, '', '', '', 0, 0, 0, '', '', 0, 0, 5, 1, '', 0, 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+(9007, 9006, 2, '权限配置', 'OrderPermConfig', 'perm', '/order/config/perm/index', '', '', 0, 0, '', '', '["GET /admin/order/config"]', 0, 0, 0, '', '/order/config/perm', 0, 0, 1, 1, '', 0, 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+(9008, 9006, 2, '导出模板', 'OrderTemplateConfig', 'template', '/order/config/template/index', '', '', 0, 0, '', '', '["GET /admin/order/template/list"]', 0, 0, 0, '', '/order/config/template', 0, 0, 2, 1, '', 0, 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+(9009, 9006, 2, '通知规则', 'OrderNotifyConfig', 'notify', '/order/config/notify/index', '', '', 0, 0, '', '', '["GET /admin/order/notify/rule/list"]', 0, 0, 0, '', '/order/config/notify', 0, 0, 3, 1, '', 0, 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+(9101, 9002, 3, '录单', 'OrderRecord', '', '', '', '', 0, 0, '', '', '["POST /admin/order/record/save"]', 0, 0, 0, '', '', 0, 0, 1, 1, '', 0, 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+(9102, 9002, 3, '派单', 'OrderDispatch', '', '', '', '', 0, 0, '', '', '["POST /admin/order/dispatch","POST /admin/order/reassign"]', 0, 0, 0, '', '', 0, 0, 2, 1, '', 0, 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+(9103, 9002, 3, '预约', 'OrderAppoint', '', '', '', '', 0, 0, '', '', '["POST /admin/order/appoint"]', 0, 0, 0, '', '', 0, 0, 3, 1, '', 0, 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+(9104, 9002, 3, '上门', 'OrderVisit', '', '', '', '', 0, 0, '', '', '["POST /admin/order/visit"]', 0, 0, 0, '', '', 0, 0, 4, 1, '', 0, 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+(9105, 9002, 3, '话务处理', 'OrderHandle', '', '', '', '', 0, 0, '', '', '["POST /admin/order/handle"]', 0, 0, 0, '', '', 0, 0, 5, 1, '', 0, 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+(9106, 9002, 3, '激活', 'OrderReopen', '', '', '', '', 0, 0, '', '', '["POST /admin/order/reopen","POST /admin/order/archive/change"]', 0, 0, 0, '', '', 0, 0, 6, 1, '', 0, 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+(9107, 9002, 3, '删除', 'OrderDelete', '', '', '', '', 0, 0, '', '', '["POST /admin/order/delete"]', 0, 0, 0, '', '', 0, 0, 7, 1, '', 0, 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+(9108, 9002, 3, '导出', 'OrderExport', '', '', '', '', 0, 0, '', '', '["GET /admin/order/export"]', 0, 0, 0, '', '', 0, 0, 8, 1, '', 0, 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
+(9109, 9002, 3, '修改', 'OrderAdminEdit', '', '', '', '', 0, 0, '', '', '["POST /admin/order/admin/save"]', 0, 0, 0, '', '', 0, 0, 9, 1, '', 0, 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP())
+ON DUPLICATE KEY UPDATE parent_id=VALUES(parent_id), type=VALUES(type), title=VALUES(title), name=VALUES(name), path=VALUES(path), component=VALUES(component), icon=VALUES(icon), perms=VALUES(perms), active_path=VALUES(active_path), sort=VALUES(sort), status=VALUES(status);
+INSERT IGNORE INTO xy_admin_role_menu (role_id, menu_id) SELECT 1, id FROM xy_admin_menu WHERE id BETWEEN 9001 AND 9009 OR id BETWEEN 9101 AND 9109;
+INSERT IGNORE INTO xy_admin_role_menu (role_id, menu_id) SELECT 6, id FROM xy_admin_menu WHERE id BETWEEN 9001 AND 9009 OR id BETWEEN 9101 AND 9109;
