@@ -16,7 +16,7 @@
       <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="refreshData">
         <template #left>
           <ElSpace wrap>
-            <ElButton v-if="canRecord" type="primary" v-ripple @click="emit('record')">录单</ElButton>
+            <ElButton v-if="canRecord" type="primary" v-ripple @click="openRecordNew">录单</ElButton>
             <ElButton v-if="canExport" :loading="exporting" v-ripple @click="handleExport">导出</ElButton>
           </ElSpace>
         </template>
@@ -130,6 +130,11 @@
   }
 
   // 操作按钮列渲染
+  function openRecordNew() {
+    activeDetail.value = null
+    recordVisible.value = true
+  }
+
   function onOpenDetail(row: OrderListItem) {
     detailOrderId.value = row.id
     activeDetail.value = null
