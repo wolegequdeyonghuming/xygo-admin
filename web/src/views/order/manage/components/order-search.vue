@@ -21,8 +21,18 @@
           style="width: 200px"
           @update:model-value="(v: any) => update('statuses', v)"
         >
-          <ElOption v-for="(name, key) in statusOptions" :key="key" :label="name" :value="Number(key)" />
+          <ElOption v-for="([key, name]) in statusOptions" :key="key" :label="name" :value="Number(key)" />
         </ElSelect>
+      </ElFormItem>
+      <ElFormItem label="订单编号">
+        <ElInput
+          :model-value="modelValue.orderNo"
+          clearable
+          placeholder="订单编号"
+          style="width: 160px"
+          @update:model-value="(v: any) => update('orderNo', v)"
+          @keyup.enter="emit('search')"
+        />
       </ElFormItem>
       <ElFormItem label="关键词">
         <ElInput
@@ -86,10 +96,11 @@
 </template>
 
 <script setup lang="ts">
-  import { ORDER_STATUS_NAME } from '../constants'
+  import { LIST_STATUS_ENTRIES } from '../constants'
   import { useDictStore } from '@/store/modules/dict'
 
   interface SearchModel {
+    orderNo?: string
     statuses?: number[]
     keyword?: string
     area?: number
@@ -101,7 +112,7 @@
   const props = defineProps<{ modelValue: SearchModel; lockStatus?: boolean }>()
   const emit = defineEmits<{ search: []; reset: [] }>()
 
-  const statusOptions = ORDER_STATUS_NAME
+  const statusOptions = LIST_STATUS_ENTRIES
   const dictStore = useDictStore()
   const areaOptions = ref<{ label: string; value: string | number }[]>([])
 

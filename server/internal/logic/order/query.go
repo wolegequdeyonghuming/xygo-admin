@@ -12,6 +12,7 @@ package order
 
 import (
 	"context"
+	"github.com/gogf/gf/v2/encoding/gjson"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -87,6 +88,7 @@ type listFilter struct {
 	OnlyMine          bool
 	AgentId           int64
 	TelemarketerId    int64
+	OrderNo           string
 }
 
 func buildFilter(in2 *in.ListInp) listFilter {
@@ -104,6 +106,7 @@ func buildFilter(in2 *in.ListInp) listFilter {
 		VisitDateEnd:      in2.VisitDateEnd,
 		CreatedDateStart:  in2.CreatedDateStart,
 		CreatedDateEnd:    in2.CreatedDateEnd,
+		OrderNo:           in2.OrderNo,
 		OnlyMine:          in2.OnlyMine,
 		AgentId:           in2.AgentId,
 		TelemarketerId:    in2.TelemarketerId,
@@ -117,6 +120,9 @@ func applyFilter(model *gdb.Model, f listFilter, role string, userId int64) *gdb
 	if f.Keyword != "" {
 		kw := "%" + f.Keyword + "%"
 		model = model.Where("(t.order_no LIKE ? OR t.customer_name LIKE ? OR t.contact_phone LIKE ?)", kw, kw, kw)
+	}
+	if f.OrderNo != "" {
+		model = model.WhereLike("t.order_no", "%"+f.OrderNo+"%")
 	}
 	if f.CustomerName != "" {
 		model = model.WhereLike("t.customer_name", "%"+f.CustomerName+"%")
@@ -354,6 +360,10 @@ func (s *sOrder) FlowList(ctx context.Context, orderId int64) (*in.FlowListModel
 	}
 	list := make([]in.FlowItem, 0, len(rows))
 	for _, r := range rows {
+		payload := r.Payload
+		if r.Action == of.ActionDispatch || r.Action == of.ActionReassign {
+			payload = enrichDispatchPayload(ctx, r.TargetUserId, payload)
+		}
 		list = append(list, in.FlowItem{
 			Id:           r.Id,
 			Action:       r.Action,
@@ -365,7 +375,7 @@ func (s *sOrder) FlowList(ctx context.Context, orderId int64) (*in.FlowListModel
 			OwnerId:      r.OwnerId,
 			TargetUserId: r.TargetUserId,
 			Remark:       r.Remark,
-			Payload:      r.Payload,
+			Payload:      payload,
 			CreatedAt:    r.CreatedAt,
 		})
 	}
@@ -564,4 +574,51 @@ func (s *sOrder) DownloadAttachment(ctx context.Context, r *ghttp.Request, order
 	r.Response.Header().Set("Content-Disposition", "attachment; filename=\""+name+"\"")
 	r.Response.Write(content)
 	return nil
+}
+// userNameById 查用户姓名
+func userNameById(ctx context.Context, id int64) string {
+	if id <= 0 {
+		return ""
+	}
+	one, err := dao.AdminUser.Ctx(ctx).Fields("real_name,nickname,username").Where("id", id).One()
+	if err != nil || one == nil {
+		return ""
+	}
+	if v := one["real_name"].String(); v != "" {
+		return v
+	}
+	if v := one["nickname"].String(); v != "" {
+		return v
+	}
+	return one["username"].String()
+}
+// enrichDispatchPayload 派单流水里的收单员 ID 换成姓名
+func enrichDispatchPayload(ctx context.Context, targetUserId int64, payload string) string {
+	if payload == "" {
+		return payload
+	}
+	var data map[string]any
+	if err := gjson.Unmarshal([]byte(payload), &data); err != nil {
+		return payload
+	}
+	if _, ok := data["agent_id"]; !ok {
+		return payload
+	}
+	agentId := targetUserId
+	if agentId <= 0 {
+		if v, ok := data["agent_id"].(float64); ok {
+			agentId = int64(v)
+		}
+	}
+	name := userNameById(ctx, agentId)
+	if name == "" {
+		return payload
+	}
+	delete(data, "agent_id")
+	data["收单员"] = name
+	raw, err := gjson.Marshal(data)
+	if err != nil {
+		return payload
+	}
+	return string(raw)
 }

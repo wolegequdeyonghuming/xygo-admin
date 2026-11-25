@@ -169,7 +169,7 @@
     }
     saving.value = true
     try {
-      await saveOrderVisit({ id: props.order?.id, ...form })
+      await saveOrderVisit({ id: props.order?.id, ...form, update: isUpdate.value })
       ElMessage.success(isUpdate.value ? '已保存' : '已提交')
       visible.value = false
       emit('submitted')

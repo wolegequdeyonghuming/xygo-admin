@@ -89,3 +89,16 @@ export const ACTION_ORDER = [
   'delete',
   'adminEdit'
 ]
+/** 订单列表页可选状态，待跟进与未成交走独立页面 */
+export const LIST_STATUS_ENTRIES = Object.entries(ORDER_STATUS_NAME).filter(
+  ([key]) => ![ORDER_STATUS.PENDING_FOLLOW, ORDER_STATUS.CLOSED].includes(Number(key) as never)
+)
+
+/** 订单列表默认状态 */
+export const LIST_DEFAULT_STATUSES = [
+  ORDER_STATUS.PENDING_DISPATCH,
+  ORDER_STATUS.PENDING_APPOINT,
+  ORDER_STATUS.PENDING_VISIT,
+  ORDER_STATUS.PENDING_HANDLE,
+  ORDER_STATUS.COMPLETED
+]

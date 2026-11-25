@@ -38,6 +38,7 @@ type ListInp struct {
 	Area              *int   `json:"area" dc:"区县"`
 	BusinessType      string `json:"businessType" dc:"预约业务"`
 	InstallAddress    string `json:"installAddress" dc:"安装地址"`
+	OrderNo           string `json:"orderNo" dc:"订单编号"`
 	ScheduleDateStart string `json:"scheduleDateStart" dc:"排单日期起"`
 	ScheduleDateEnd   string `json:"scheduleDateEnd" dc:"排单日期止"`
 	VisitDateStart    string `json:"visitDateStart" dc:"上门日期起"`
@@ -235,6 +236,7 @@ type VisitInp struct {
 	AgencyNo          string      `json:"agencyNo" dc:"工号"`
 	IsNew             string      `json:"isNew" dc:"是否纯新增"`
 	AttachmentId      string      `json:"attachmentId" dc:"附件ID"`
+	Update            bool        `json:"update" dc:"true=编辑完工"`
 }
 
 // HandleInp 话务处理
@@ -450,6 +452,7 @@ type ExportInp struct {
 	CustomerName      string `json:"customerName" dc:"客户姓名"`
 	ContactPhone      string `json:"contactPhone" dc:"联系电话"`
 	Area              *int   `json:"area" dc:"区县"`
+	OrderNo           string `json:"orderNo" dc:"订单编号"`
 	BusinessType      string `json:"businessType" dc:"预约业务"`
 	InstallAddress    string `json:"installAddress" dc:"安装地址"`
 	ScheduleDateStart string `json:"scheduleDateStart" dc:"排单日期起"`
@@ -482,6 +485,7 @@ func (e *ExportInp) ToListInp() *ListInp {
 		VisitDateEnd:      e.VisitDateEnd,
 		CreatedDateStart:  e.CreatedDateStart,
 		CreatedDateEnd:    e.CreatedDateEnd,
+		OrderNo:           e.OrderNo,
 		OnlyMine:          e.OnlyMine,
 		AgentId:           e.AgentId,
 		TelemarketerId:    e.TelemarketerId,

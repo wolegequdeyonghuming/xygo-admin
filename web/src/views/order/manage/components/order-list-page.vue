@@ -61,7 +61,7 @@
   import type { OrderDetail, OrderListItem } from '@/api/order/types'
   import { ElButton, ElDropdown, ElDropdownItem, ElDropdownMenu, ElMessage, ElMessageBox } from 'element-plus'
   import { formatTimestamp } from '@/utils/time'
-  import { ACTION_LABEL, ACTION_ORDER, APPOINT_RESULT_NAME, VISIT_RESULT_NAME } from '../constants'
+  import { ACTION_LABEL, ACTION_ORDER, APPOINT_RESULT_NAME, LIST_DEFAULT_STATUSES, VISIT_RESULT_NAME } from '../constants'
   import OrderSearch from './order-search.vue'
   import OrderStatusTag from './order-status-tag.vue'
   import OrderDetailDialog from './order-detail-dialog.vue'
@@ -80,7 +80,8 @@
   }>()
 
   const searchForm = ref({
-    statuses: props.statuses ? [...props.statuses] : [],
+    orderNo: undefined as string | undefined,
+    statuses: props.statuses ? [...props.statuses] : [...LIST_DEFAULT_STATUSES],
     keyword: undefined as string | undefined,
     area: undefined as number | undefined,
     businessType: undefined as string | undefined,
@@ -118,6 +119,7 @@
   function buildParams() {
     const s = searchForm.value
     return {
+      orderNo: s.orderNo,
       statuses: (s.statuses || []).join(','),
       keyword: s.keyword,
       area: s.area,
@@ -335,7 +337,8 @@
 
   function handleReset() {
     searchForm.value = {
-      statuses: props.statuses ? [...props.statuses] : [],
+      orderNo: undefined,
+      statuses: props.statuses ? [...props.statuses] : [...LIST_DEFAULT_STATUSES],
       keyword: undefined,
       area: undefined,
       businessType: undefined,

@@ -377,7 +377,7 @@ func (s *sOrder) Dispatch(ctx context.Context, in *orderin.DispatchInp) error {
 		OrderId:      in.Id,
 		Action:       of.ActionDispatch,
 		Fields:       fields,
-		Payload:      g.Map{"agent_id": in.AgentId},
+		Payload:      g.Map{"收单员": userNameById(ctx, in.AgentId)},
 		Remark:       in.Remark,
 		TargetUserId: in.AgentId,
 	})
@@ -395,7 +395,7 @@ func (s *sOrder) Reassign(ctx context.Context, in *orderin.ReassignInp) error {
 		OrderId:      in.Id,
 		Action:       of.ActionReassign,
 		Fields:       fields,
-		Payload:      g.Map{"agent_id": in.AgentId},
+		Payload:      g.Map{"收单员": userNameById(ctx, in.AgentId)},
 		Remark:       in.Remark,
 		TargetUserId: in.AgentId,
 	})
@@ -462,9 +462,13 @@ func (s *sOrder) Visit(ctx context.Context, in *orderin.VisitInp) error {
 	if in.SubsidyAmount != nil {
 		fields["subsidy_amount"] = *in.SubsidyAmount
 	}
+	action := of.ActionVisit
+	if in.Update {
+		action = of.ActionVisitUpdate
+	}
 	return s.transit(ctx, &transitReq{
 		OrderId: in.Id,
-		Action:  of.ActionVisit,
+		Action:  action,
 		Result:  in.Result,
 		Fields:  fields,
 		Payload: fields,

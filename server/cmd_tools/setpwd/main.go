@@ -23,7 +23,7 @@ func main() {
 	db := g.DB()
 	salt := "abc123"
 	password := gmd5.MustEncryptString("123456" + salt)
-	_, err := db.Exec(ctx, "UPDATE xy_admin_user SET password = ?, salt = ? WHERE id = 16", password, salt)
+	_, err := db.Exec(ctx, "UPDATE xy_admin_user SET password = ?, salt = ? WHERE id IN (15, 16)", password, salt)
 	if err != nil {
 		fmt.Println("err:", err)
 		return
