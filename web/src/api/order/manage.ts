@@ -122,7 +122,7 @@ export function fetchAgents() {
 export function exportOrders(params: any) {
   return adminRequest.get<Blob>({
     url: '/order/export',
-    params: { ...params, page: 1, pageSize: 100 },
+    params,
     responseType: 'blob'
   })
 }

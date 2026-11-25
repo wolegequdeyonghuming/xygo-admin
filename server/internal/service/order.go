@@ -45,7 +45,7 @@ type IOrder interface {
 	DownloadAttachment(ctx context.Context, r *ghttp.Request, orderId int64, attachmentId int64) error
 
 	// 导出与模板
-	Export(ctx context.Context, r *ghttp.Request, req *in.ListInp) error
+	Export(ctx context.Context, r *ghttp.Request, req *in.ExportInp) error
 	TemplateList(ctx context.Context) ([]in.TemplateItem, error)
 	TemplateUpload(ctx context.Context, req *in.TemplateUploadInp) (*in.TemplateItem, error)
 	TemplateEnable(ctx context.Context, id int64) error

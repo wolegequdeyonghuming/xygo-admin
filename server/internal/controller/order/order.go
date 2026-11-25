@@ -171,7 +171,7 @@ func (c *ControllerV1) OrderAttachmentDownload(ctx context.Context, req *api.Ord
 }
 // OrderExport 订单导出
 func (c *ControllerV1) OrderExport(ctx context.Context, req *api.OrderExportReq) (res *api.OrderExportRes, err error) {
-	err = service.Order().Export(ctx, g.RequestFromCtx(ctx), &req.ListInp)
+	err = service.Order().Export(ctx, g.RequestFromCtx(ctx), &req.ExportInp)
 	return &api.OrderExportRes{}, err
 }
 

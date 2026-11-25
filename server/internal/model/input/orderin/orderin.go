@@ -443,3 +443,47 @@ type PermSaveItem struct {
 type PermSaveInp struct {
 	Items []PermSaveItem `json:"items" v:"required#权限项不能为空" dc:"权限项"`
 }
+// ExportInp 导出入参，不带分页校验
+type ExportInp struct {
+	Statuses          string `json:"statuses" dc:"状态，逗号分隔"`
+	Keyword           string `json:"keyword" dc:"单号/客户/电话模糊"`
+	CustomerName      string `json:"customerName" dc:"客户姓名"`
+	ContactPhone      string `json:"contactPhone" dc:"联系电话"`
+	Area              *int   `json:"area" dc:"区县"`
+	BusinessType      string `json:"businessType" dc:"预约业务"`
+	InstallAddress    string `json:"installAddress" dc:"安装地址"`
+	ScheduleDateStart string `json:"scheduleDateStart" dc:"排单日期起"`
+	ScheduleDateEnd   string `json:"scheduleDateEnd" dc:"排单日期止"`
+	VisitDateStart    string `json:"visitDateStart" dc:"上门日期起"`
+	VisitDateEnd      string `json:"visitDateEnd" dc:"上门日期止"`
+	CreatedDateStart  string `json:"createdDateStart" dc:"创建日期起"`
+	CreatedDateEnd    string `json:"createdDateEnd" dc:"创建日期止"`
+	OnlyMine          bool   `json:"onlyMine" dc:"仅我的单"`
+	AgentId           int64  `json:"agentId" dc:"收单员筛选"`
+	TelemarketerId    int64  `json:"telemarketerId" dc:"话务员筛选"`
+}
+
+// ToListInp 转成列表筛选入参
+func (e *ExportInp) ToListInp() *ListInp {
+	if e == nil {
+		return &ListInp{}
+	}
+	return &ListInp{
+		Statuses:          e.Statuses,
+		Keyword:           e.Keyword,
+		CustomerName:      e.CustomerName,
+		ContactPhone:      e.ContactPhone,
+		Area:              e.Area,
+		BusinessType:      e.BusinessType,
+		InstallAddress:    e.InstallAddress,
+		ScheduleDateStart: e.ScheduleDateStart,
+		ScheduleDateEnd:   e.ScheduleDateEnd,
+		VisitDateStart:    e.VisitDateStart,
+		VisitDateEnd:      e.VisitDateEnd,
+		CreatedDateStart:  e.CreatedDateStart,
+		CreatedDateEnd:    e.CreatedDateEnd,
+		OnlyMine:          e.OnlyMine,
+		AgentId:           e.AgentId,
+		TelemarketerId:    e.TelemarketerId,
+	}
+}

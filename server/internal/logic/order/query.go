@@ -34,7 +34,7 @@ import (
 // orderListModel 订单联查：话务员、收单员、派单员、区域字典、预约标记
 func orderListModel(ctx context.Context) *gdb.Model {
 	flowAppointed := "(SELECT DISTINCT order_id FROM " + dao.OrderFlow.Table() + " WHERE action = 'appoint')"
-	dispatcherNames := "(SELECT GROUP_CONCAT(COALESCE(NULLIF(u2.real_name, ''), u2.nickname, u2.username) ORDER BY u2.id SEPARATOR '、') " +
+	dispatcherNames := "(SELECT GROUP_CONCAT(COALESCE(NULLIF(u2.real_name, ''), u2.nickname, u2.username) ORDER BY u2.id SEPARATOR '、') AS names " +
 		"FROM " + dao.AdminUser.Table() + " u2 " +
 		"JOIN " + dao.AdminUserRole.Table() + " aur2 ON aur2.user_id = u2.id " +
 		"JOIN " + dao.AdminRole.Table() + " r2 ON r2.id = aur2.role_id " +

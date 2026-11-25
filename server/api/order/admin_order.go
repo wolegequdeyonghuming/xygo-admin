@@ -211,7 +211,7 @@ type OrderAttachmentDownloadRes struct{}
 // OrderExportReq 订单导出
 type OrderExportReq struct {
 	g.Meta `path:"/admin/order/export" method:"get" tags:"Order" summary:"订单导出"`
-	in.ListInp
+	in.ExportInp
 }
 
 // OrderExportRes 订单导出出参

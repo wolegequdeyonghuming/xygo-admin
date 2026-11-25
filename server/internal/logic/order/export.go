@@ -225,7 +225,7 @@ var headerFieldMap = map[string]string{
 }
 
 // Export 导出订单
-func (s *sOrder) Export(ctx context.Context, r *ghttp.Request, req *in.ListInp) error {
+func (s *sOrder) Export(ctx context.Context, r *ghttp.Request, req *in.ExportInp) error {
 	role := currentRole(ctx)
 	userId := currentUserId(ctx)
 	cfg, err := LoadPermConfig(ctx)
@@ -237,7 +237,7 @@ func (s *sOrder) Export(ctx context.Context, r *ghttp.Request, req *in.ListInp) 
 	}
 
 	model := orderListModel(ctx).Where("t.is_deleted", 0)
-	model = applyFilter(model, buildFilter(req), role, userId)
+	model = applyFilter(model, buildFilter(req.ToListInp()), role, userId)
 	model = cfg.ApplyScope(model, role, userId)
 
 	var rows []listRow
