@@ -208,3 +208,59 @@ type OrderAttachmentDownloadReq struct {
 
 // OrderAttachmentDownloadRes 附件下载出参
 type OrderAttachmentDownloadRes struct{}
+// OrderExportReq 订单导出
+type OrderExportReq struct {
+	g.Meta `path:"/admin/order/export" method:"get" tags:"Order" summary:"订单导出"`
+	in.ListInp
+}
+
+// OrderExportRes 订单导出出参
+type OrderExportRes struct{}
+
+// OrderTemplateListReq 模板列表
+type OrderTemplateListReq struct {
+	g.Meta `path:"/admin/order/template/list" method:"get" tags:"Order" summary:"导出模板列表"`
+}
+
+// OrderTemplateListRes 模板列表出参
+type OrderTemplateListRes struct {
+	List []in.TemplateItem `json:"list"`
+}
+
+// OrderTemplateUploadReq 上传模板
+type OrderTemplateUploadReq struct {
+	g.Meta `path:"/admin/order/template/upload" method:"post" tags:"Order" summary:"上传导出模板"`
+	in.TemplateUploadInp
+}
+
+// OrderTemplateUploadRes 上传模板出参
+type OrderTemplateUploadRes struct {
+	*in.TemplateItem
+}
+
+// OrderTemplateEnableReq 启用模板
+type OrderTemplateEnableReq struct {
+	g.Meta `path:"/admin/order/template/enable" method:"post" tags:"Order" summary:"启用导出模板"`
+	in.TemplateIdInp
+}
+
+// OrderTemplateEnableRes 启用模板出参
+type OrderTemplateEnableRes struct{}
+
+// OrderTemplateDeleteReq 删除模板
+type OrderTemplateDeleteReq struct {
+	g.Meta `path:"/admin/order/template/delete" method:"post" tags:"Order" summary:"删除导出模板"`
+	in.TemplateIdInp
+}
+
+// OrderTemplateDeleteRes 删除模板出参
+type OrderTemplateDeleteRes struct{}
+
+// OrderTemplateDownloadReq 下载模板
+type OrderTemplateDownloadReq struct {
+	g.Meta `path:"/admin/order/template/download" method:"get" tags:"Order" summary:"下载导出模板"`
+	Id int64 `json:"id" dc:"模板ID，空则下载内置模板"`
+}
+
+// OrderTemplateDownloadRes 下载模板出参
+type OrderTemplateDownloadRes struct{}

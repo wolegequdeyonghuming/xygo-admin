@@ -352,3 +352,25 @@ type AgentListModel struct {
 type MyPermModel struct {
 	Perms map[string]bool `json:"perms" dc:"权限开关"`
 }
+// TemplateItem 导出模板项
+type TemplateItem struct {
+	Id           int64  `json:"id,string" dc:"主键"`
+	Name         string `json:"name" dc:"模板名称"`
+	AttachmentId int64  `json:"attachmentId,string" dc:"附件ID"`
+	ColumnMap    string `json:"columnMap" dc:"表头字段映射"`
+	IsEnabled    int    `json:"isEnabled" dc:"是否启用"`
+	Remark       string `json:"remark" dc:"备注"`
+	UpdatedAt    int64  `json:"updatedAt" dc:"更新时间"`
+}
+
+// TemplateUploadInp 上传模板入参
+type TemplateUploadInp struct {
+	AttachmentId int64  `json:"attachmentId" v:"required#附件不能为空" dc:"附件ID"`
+	Name         string `json:"name" dc:"模板名称"`
+	Remark       string `json:"remark" dc:"备注"`
+}
+
+// TemplateIdInp 模板 ID 入参
+type TemplateIdInp struct {
+	Id int64 `json:"id" v:"required#模板ID不能为空" dc:"模板ID"`
+}

@@ -169,3 +169,44 @@ func (c *ControllerV1) OrderAttachmentDownload(ctx context.Context, req *api.Ord
 	err = service.Order().DownloadAttachment(ctx, g.RequestFromCtx(ctx), req.OrderId, req.AttachmentId)
 	return &api.OrderAttachmentDownloadRes{}, err
 }
+// OrderExport 订单导出
+func (c *ControllerV1) OrderExport(ctx context.Context, req *api.OrderExportReq) (res *api.OrderExportRes, err error) {
+	err = service.Order().Export(ctx, g.RequestFromCtx(ctx), &req.ListInp)
+	return &api.OrderExportRes{}, err
+}
+
+// OrderTemplateList 模板列表
+func (c *ControllerV1) OrderTemplateList(ctx context.Context, req *api.OrderTemplateListReq) (res *api.OrderTemplateListRes, err error) {
+	list, err := service.Order().TemplateList(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &api.OrderTemplateListRes{List: list}, nil
+}
+
+// OrderTemplateUpload 上传模板
+func (c *ControllerV1) OrderTemplateUpload(ctx context.Context, req *api.OrderTemplateUploadReq) (res *api.OrderTemplateUploadRes, err error) {
+	item, err := service.Order().TemplateUpload(ctx, &req.TemplateUploadInp)
+	if err != nil {
+		return nil, err
+	}
+	return &api.OrderTemplateUploadRes{item}, nil
+}
+
+// OrderTemplateEnable 启用模板
+func (c *ControllerV1) OrderTemplateEnable(ctx context.Context, req *api.OrderTemplateEnableReq) (res *api.OrderTemplateEnableRes, err error) {
+	err = service.Order().TemplateEnable(ctx, req.Id)
+	return &api.OrderTemplateEnableRes{}, err
+}
+
+// OrderTemplateDelete 删除模板
+func (c *ControllerV1) OrderTemplateDelete(ctx context.Context, req *api.OrderTemplateDeleteReq) (res *api.OrderTemplateDeleteRes, err error) {
+	err = service.Order().TemplateDelete(ctx, req.Id)
+	return &api.OrderTemplateDeleteRes{}, err
+}
+
+// OrderTemplateDownload 下载模板
+func (c *ControllerV1) OrderTemplateDownload(ctx context.Context, req *api.OrderTemplateDownloadReq) (res *api.OrderTemplateDownloadRes, err error) {
+	err = service.Order().TemplateDownload(ctx, g.RequestFromCtx(ctx), req.Id)
+	return &api.OrderTemplateDownloadRes{}, err
+}

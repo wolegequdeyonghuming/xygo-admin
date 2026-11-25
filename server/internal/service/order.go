@@ -43,6 +43,14 @@ type IOrder interface {
 	Board(ctx context.Context) (*in.BoardModel, error)
 	MyPerms(ctx context.Context) (*in.MyPermModel, error)
 	DownloadAttachment(ctx context.Context, r *ghttp.Request, orderId int64, attachmentId int64) error
+
+	// 导出与模板
+	Export(ctx context.Context, r *ghttp.Request, req *in.ListInp) error
+	TemplateList(ctx context.Context) ([]in.TemplateItem, error)
+	TemplateUpload(ctx context.Context, req *in.TemplateUploadInp) (*in.TemplateItem, error)
+	TemplateEnable(ctx context.Context, id int64) error
+	TemplateDelete(ctx context.Context, id int64) error
+	TemplateDownload(ctx context.Context, r *ghttp.Request, id int64) error
 }
 
 var orderService IOrder
