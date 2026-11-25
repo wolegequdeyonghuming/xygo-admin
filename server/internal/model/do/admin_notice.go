@@ -24,4 +24,7 @@ type AdminNotice struct {
 	ReadCount  any // 已读人数
 	CreatedAt  any // 创建时间
 	UpdatedAt  any // 更新时间
+	BizType    any // 业务类型
+	BizId      any // 业务ID
+	Link       any // 点击跳转地址
 }

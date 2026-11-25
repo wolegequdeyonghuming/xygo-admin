@@ -19,4 +19,7 @@ type AdminNotice struct {
 	ReadCount  uint   `json:"readCount"  orm:"read_count"  description:"已读人数"`                            // 已读人数
 	CreatedAt  uint64 `json:"createdAt"  orm:"created_at"  description:"创建时间"`                            // 创建时间
 	UpdatedAt  uint64 `json:"updatedAt"  orm:"updated_at"  description:"更新时间"`                            // 更新时间
+	BizType    string `json:"bizType"    orm:"biz_type"    description:"业务类型"`                            // 业务类型
+	BizId      int64  `json:"bizId"      orm:"biz_id"      description:"业务ID"`                            // 业务ID
+	Link       string `json:"link"       orm:"link"        description:"点击跳转地址"`                          // 点击跳转地址
 }

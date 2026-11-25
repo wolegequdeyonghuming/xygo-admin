@@ -34,6 +34,9 @@ type AdminNoticeColumns struct {
 	ReadCount  string // 已读人数
 	CreatedAt  string // 创建时间
 	UpdatedAt  string // 更新时间
+	BizType    string // 业务类型
+	BizId      string // 业务ID
+	Link       string // 点击跳转地址
 }
 
 // adminNoticeColumns holds the columns for the table xy_admin_notice.
@@ -51,6 +54,9 @@ var adminNoticeColumns = AdminNoticeColumns{
 	ReadCount:  "read_count",
 	CreatedAt:  "created_at",
 	UpdatedAt:  "updated_at",
+	BizType:    "biz_type",
+	BizId:      "biz_id",
+	Link:       "link",
 }
 
 // NewAdminNoticeDao creates and returns a new DAO object for table data access.
