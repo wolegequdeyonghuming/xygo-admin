@@ -51,6 +51,10 @@ type IOrder interface {
 	TemplateEnable(ctx context.Context, id int64) error
 	TemplateDelete(ctx context.Context, id int64) error
 	TemplateDownload(ctx context.Context, r *ghttp.Request, id int64) error
+
+	// 通知规则
+	NotifyRuleList(ctx context.Context) ([]in.NotifyRuleItem, error)
+	NotifyRuleSave(ctx context.Context, req *in.NotifyRuleSaveInp) error
 }
 
 var orderService IOrder

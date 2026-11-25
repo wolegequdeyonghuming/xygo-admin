@@ -90,4 +90,19 @@ func main() {
 	for _, d := range dict {
 		fmt.Printf("  id=%d\tvalue=%s\tlabel=%s\n", d.Id, d.Value, d.Label)
 	}
+
+	println("== recent notices ==")
+	type noticeRow struct {
+		Id         int64  `json:"id"`
+		ReceiverId int64  `json:"receiver_id"`
+		Title      string `json:"title"`
+		BizType    string `json:"biz_type"`
+		BizId      int64  `json:"biz_id"`
+		Link       string `json:"link"`
+	}
+	var notices []noticeRow
+	_ = db.Model("xy_admin_notice").Fields("id,receiver_id,title,biz_type,biz_id,link").OrderDesc("id").Limit(5).Scan(&notices)
+	for _, n := range notices {
+		fmt.Printf("  id=%d receiver=%d title=%s biz=%s/%d link=%s\n", n.Id, n.ReceiverId, n.Title, n.BizType, n.BizId, n.Link)
+	}
 }

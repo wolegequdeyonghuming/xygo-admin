@@ -183,7 +183,8 @@ func (s *sOrder) transit(ctx context.Context, req *transitReq) error {
 		}
 	}
 
-	return dao.Order.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+	var fromStatus, toStatus int
+	err = dao.Order.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
 		order, err := loadOrderForUpdate(ctx, req.OrderId, tx)
 		if err != nil {
 			return err
@@ -208,7 +209,8 @@ func (s *sOrder) transit(ctx context.Context, req *transitReq) error {
 			}
 		}
 
-		toStatus, err := ValidateTransition(req.Action, order.OrderStatus, req.Result)
+		fromStatus = order.OrderStatus
+		toStatus, err = ValidateTransition(req.Action, order.OrderStatus, req.Result)
 		if err != nil {
 			return err
 		}
@@ -244,6 +246,21 @@ func (s *sOrder) transit(ctx context.Context, req *transitReq) error {
 		}
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+	// 事务提交后发送通知
+	var updated *entity.Order
+	if one, loadErr := dao.Order.Ctx(ctx).Where("id", req.OrderId).One(); loadErr == nil && one != nil {
+		var o entity.Order
+		if one.Struct(&o) == nil {
+			updated = &o
+		}
+	}
+	if updated != nil {
+		notifyAction(ctx, req.Action, updated, fromStatus, toStatus, req.Remark)
+	}
+	return nil
 }
 
 // orderOwnerOf 取该动作的责任人

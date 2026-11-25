@@ -264,3 +264,21 @@ type OrderTemplateDownloadReq struct {
 
 // OrderTemplateDownloadRes 下载模板出参
 type OrderTemplateDownloadRes struct{}
+// OrderNotifyRuleListReq 通知规则列表
+type OrderNotifyRuleListReq struct {
+	g.Meta `path:"/admin/order/notify/rule/list" method:"get" tags:"Order" summary:"通知规则列表"`
+}
+
+// OrderNotifyRuleListRes 通知规则列表出参
+type OrderNotifyRuleListRes struct {
+	List []in.NotifyRuleItem `json:"list"`
+}
+
+// OrderNotifyRuleSaveReq 保存通知规则
+type OrderNotifyRuleSaveReq struct {
+	g.Meta `path:"/admin/order/notify/rule/save" method:"post" tags:"Order" summary:"保存通知规则"`
+	in.NotifyRuleSaveInp
+}
+
+// OrderNotifyRuleSaveRes 保存通知规则出参
+type OrderNotifyRuleSaveRes struct{}

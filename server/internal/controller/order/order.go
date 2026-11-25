@@ -210,3 +210,17 @@ func (c *ControllerV1) OrderTemplateDownload(ctx context.Context, req *api.Order
 	err = service.Order().TemplateDownload(ctx, g.RequestFromCtx(ctx), req.Id)
 	return &api.OrderTemplateDownloadRes{}, err
 }
+// OrderNotifyRuleList 通知规则列表
+func (c *ControllerV1) OrderNotifyRuleList(ctx context.Context, req *api.OrderNotifyRuleListReq) (res *api.OrderNotifyRuleListRes, err error) {
+	list, err := service.Order().NotifyRuleList(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &api.OrderNotifyRuleListRes{List: list}, nil
+}
+
+// OrderNotifyRuleSave 保存通知规则
+func (c *ControllerV1) OrderNotifyRuleSave(ctx context.Context, req *api.OrderNotifyRuleSaveReq) (res *api.OrderNotifyRuleSaveRes, err error) {
+	err = service.Order().NotifyRuleSave(ctx, &req.NotifyRuleSaveInp)
+	return &api.OrderNotifyRuleSaveRes{}, err
+}

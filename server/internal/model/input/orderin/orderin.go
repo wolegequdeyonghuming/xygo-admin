@@ -374,3 +374,25 @@ type TemplateUploadInp struct {
 type TemplateIdInp struct {
 	Id int64 `json:"id" v:"required#模板ID不能为空" dc:"模板ID"`
 }
+// NotifyRuleItem 通知规则
+type NotifyRuleItem struct {
+	Id              int64  `json:"id,string" dc:"主键"`
+	Action          string `json:"action" dc:"动作码"`
+	ActionName      string `json:"actionName" dc:"动作名称"`
+	Enabled         int    `json:"enabled" dc:"是否启用"`
+	ReceiverJson    string `json:"receiverJson" dc:"通知对象 JSON"`
+	TitleTemplate   string `json:"titleTemplate" dc:"标题模板"`
+	ContentTemplate string `json:"contentTemplate" dc:"内容模板"`
+	Remark          string `json:"remark" dc:"备注"`
+}
+
+// NotifyRuleSaveInp 保存通知规则
+type NotifyRuleSaveInp struct {
+	Id              int64  `json:"id" dc:"主键，空则按 action 更新"`
+	Action          string `json:"action" v:"required#动作不能为空" dc:"动作码"`
+	Enabled         int    `json:"enabled" dc:"是否启用"`
+	ReceiverJson    string `json:"receiverJson" dc:"通知对象 JSON"`
+	TitleTemplate   string `json:"titleTemplate" dc:"标题模板"`
+	ContentTemplate string `json:"contentTemplate" dc:"内容模板"`
+	Remark          string `json:"remark" dc:"备注"`
+}
