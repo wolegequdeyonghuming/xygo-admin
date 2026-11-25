@@ -107,3 +107,104 @@ type DeleteReq struct {
 
 // DeleteRes 删除订单出参
 type DeleteRes struct{}
+// OrderListReq 订单列表
+type OrderListReq struct {
+	g.Meta `path:"/admin/order/list" method:"get" tags:"Order" summary:"订单列表"`
+	in.ListInp
+}
+
+// OrderListRes 订单列表出参
+type OrderListRes struct {
+	*in.ListModel
+}
+
+// OrderViewReq 订单详情
+type OrderViewReq struct {
+	g.Meta `path:"/admin/order/view" method:"get" tags:"Order" summary:"订单详情"`
+	Id int64 `json:"id" v:"required#订单ID不能为空" dc:"订单ID"`
+}
+
+// OrderViewRes 订单详情出参
+type OrderViewRes struct {
+	*in.DetailModel
+}
+
+// OrderFlowListReq 流程流水
+type OrderFlowListReq struct {
+	g.Meta `path:"/admin/order/flow/list" method:"get" tags:"Order" summary:"流程流水"`
+	in.FlowListInp
+}
+
+// OrderFlowListRes 流程流水出参
+type OrderFlowListRes struct {
+	*in.FlowListModel
+}
+
+// OrderCommentListReq 评论列表
+type OrderCommentListReq struct {
+	g.Meta `path:"/admin/order/comment/list" method:"get" tags:"Order" summary:"评论列表"`
+	in.CommentListInp
+}
+
+// OrderCommentListRes 评论列表出参
+type OrderCommentListRes struct {
+	*in.CommentListModel
+}
+
+// OrderCommentAddReq 新增评论
+type OrderCommentAddReq struct {
+	g.Meta `path:"/admin/order/comment/add" method:"post" tags:"Order" summary:"新增评论"`
+	in.CommentAddInp
+}
+
+// OrderCommentAddRes 新增评论出参
+type OrderCommentAddRes struct{}
+
+// OrderCommentDeleteReq 删除评论
+type OrderCommentDeleteReq struct {
+	g.Meta `path:"/admin/order/comment/delete" method:"post" tags:"Order" summary:"删除评论"`
+	in.CommentDeleteInp
+}
+
+// OrderCommentDeleteRes 删除评论出参
+type OrderCommentDeleteRes struct{}
+
+// OrderAgentsReq 收单员列表
+type OrderAgentsReq struct {
+	g.Meta `path:"/admin/order/agents" method:"get" tags:"Order" summary:"收单员列表"`
+}
+
+// OrderAgentsRes 收单员列表出参
+type OrderAgentsRes struct {
+	*in.AgentListModel
+}
+
+// OrderBoardReq 派单看板
+type OrderBoardReq struct {
+	g.Meta `path:"/admin/order/dispatch/board" method:"get" tags:"Order" summary:"派单看板"`
+}
+
+// OrderBoardRes 派单看板出参
+type OrderBoardRes struct {
+	*in.BoardModel
+}
+
+// OrderMyPermReq 当前用户权限
+type OrderMyPermReq struct {
+	g.Meta `path:"/admin/order/my-perm" method:"get" tags:"Order" summary:"当前用户订单权限"`
+}
+
+// OrderMyPermRes 当前用户权限出参
+type OrderMyPermRes struct {
+	*in.MyPermModel
+}
+
+// OrderAttachmentDownloadReq 附件下载
+type OrderAttachmentDownloadReq struct {
+	g.Meta `path:"/admin/order/attachment/download" method:"get" tags:"Order" summary:"附件鉴权下载"`
+	OrderId      int64 `json:"orderId" v:"required#订单ID不能为空" dc:"订单ID"`
+	AttachmentId int64 `json:"attachmentId" v:"required#附件ID不能为空" dc:"附件ID"`
+}
+
+// OrderAttachmentDownloadRes 附件下载出参
+type OrderAttachmentDownloadRes struct{}

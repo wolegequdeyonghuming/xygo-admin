@@ -13,6 +13,8 @@ package service
 import (
 	"context"
 
+	"github.com/gogf/gf/v2/net/ghttp"
+
 	in "xygo/internal/model/input/orderin"
 )
 
@@ -29,6 +31,18 @@ type IOrder interface {
 	ArchiveChange(ctx context.Context, req *in.ArchiveChangeInp) error
 	AdminSave(ctx context.Context, req *in.AdminSaveInp) error
 	Delete(ctx context.Context, req *in.SimpleIdInp) error
+
+	// 查询
+	List(ctx context.Context, req *in.ListInp) (*in.ListModel, error)
+	View(ctx context.Context, id int64) (*in.DetailModel, error)
+	FlowList(ctx context.Context, orderId int64) (*in.FlowListModel, error)
+	CommentList(ctx context.Context, orderId int64) (*in.CommentListModel, error)
+	CommentAdd(ctx context.Context, req *in.CommentAddInp) error
+	CommentDelete(ctx context.Context, id int64) error
+	Agents(ctx context.Context) (*in.AgentListModel, error)
+	Board(ctx context.Context) (*in.BoardModel, error)
+	MyPerms(ctx context.Context) (*in.MyPermModel, error)
+	DownloadAttachment(ctx context.Context, r *ghttp.Request, orderId int64, attachmentId int64) error
 }
 
 var orderService IOrder

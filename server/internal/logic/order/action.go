@@ -688,7 +688,7 @@ func (s *sOrder) AdminSave(ctx context.Context, in *orderin.AdminSaveInp) error 
 
 // genOrderNo 生成当日订单编号：yyyyMMdd + 4 位序号
 func genOrderNo(ctx context.Context) (string, error) {
-	date := gtime.Now().Format("20060102")
+	date := time.Now().Format("20060102")
 	one, err := g.DB().GetOne(ctx, "SELECT MAX(order_no) AS no FROM "+dao.Order.Table()+" WHERE order_no LIKE ?", date+"%")
 	if err != nil {
 		return "", err

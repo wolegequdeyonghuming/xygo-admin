@@ -13,6 +13,8 @@ package order
 import (
 	"context"
 
+	"github.com/gogf/gf/v2/frame/g"
+
 	api "xygo/api/order"
 	"xygo/internal/service"
 )
@@ -86,4 +88,84 @@ func (c *ControllerV1) AdminSave(ctx context.Context, req *api.AdminSaveReq) (re
 func (c *ControllerV1) Delete(ctx context.Context, req *api.DeleteReq) (res *api.DeleteRes, err error) {
 	err = service.Order().Delete(ctx, &req.SimpleIdInp)
 	return &api.DeleteRes{}, err
+}
+// OrderList 订单列表
+func (c *ControllerV1) OrderList(ctx context.Context, req *api.OrderListReq) (res *api.OrderListRes, err error) {
+	result, err := service.Order().List(ctx, &req.ListInp)
+	if err != nil {
+		return nil, err
+	}
+	return &api.OrderListRes{result}, nil
+}
+
+// OrderView 订单详情
+func (c *ControllerV1) OrderView(ctx context.Context, req *api.OrderViewReq) (res *api.OrderViewRes, err error) {
+	result, err := service.Order().View(ctx, req.Id)
+	if err != nil {
+		return nil, err
+	}
+	return &api.OrderViewRes{result}, nil
+}
+
+// OrderFlowList 流程流水
+func (c *ControllerV1) OrderFlowList(ctx context.Context, req *api.OrderFlowListReq) (res *api.OrderFlowListRes, err error) {
+	result, err := service.Order().FlowList(ctx, req.OrderId)
+	if err != nil {
+		return nil, err
+	}
+	return &api.OrderFlowListRes{result}, nil
+}
+
+// OrderCommentList 评论列表
+func (c *ControllerV1) OrderCommentList(ctx context.Context, req *api.OrderCommentListReq) (res *api.OrderCommentListRes, err error) {
+	result, err := service.Order().CommentList(ctx, req.OrderId)
+	if err != nil {
+		return nil, err
+	}
+	return &api.OrderCommentListRes{result}, nil
+}
+
+// OrderCommentAdd 新增评论
+func (c *ControllerV1) OrderCommentAdd(ctx context.Context, req *api.OrderCommentAddReq) (res *api.OrderCommentAddRes, err error) {
+	err = service.Order().CommentAdd(ctx, &req.CommentAddInp)
+	return &api.OrderCommentAddRes{}, err
+}
+
+// OrderCommentDelete 删除评论
+func (c *ControllerV1) OrderCommentDelete(ctx context.Context, req *api.OrderCommentDeleteReq) (res *api.OrderCommentDeleteRes, err error) {
+	err = service.Order().CommentDelete(ctx, req.Id)
+	return &api.OrderCommentDeleteRes{}, err
+}
+
+// OrderAgents 收单员列表
+func (c *ControllerV1) OrderAgents(ctx context.Context, req *api.OrderAgentsReq) (res *api.OrderAgentsRes, err error) {
+	result, err := service.Order().Agents(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &api.OrderAgentsRes{result}, nil
+}
+
+// OrderBoard 派单看板
+func (c *ControllerV1) OrderBoard(ctx context.Context, req *api.OrderBoardReq) (res *api.OrderBoardRes, err error) {
+	result, err := service.Order().Board(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &api.OrderBoardRes{result}, nil
+}
+
+// OrderMyPerm 当前用户权限
+func (c *ControllerV1) OrderMyPerm(ctx context.Context, req *api.OrderMyPermReq) (res *api.OrderMyPermRes, err error) {
+	result, err := service.Order().MyPerms(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &api.OrderMyPermRes{result}, nil
+}
+
+// OrderAttachmentDownload 附件鉴权下载
+func (c *ControllerV1) OrderAttachmentDownload(ctx context.Context, req *api.OrderAttachmentDownloadReq) (res *api.OrderAttachmentDownloadRes, err error) {
+	err = service.Order().DownloadAttachment(ctx, g.RequestFromCtx(ctx), req.OrderId, req.AttachmentId)
+	return &api.OrderAttachmentDownloadRes{}, err
 }
