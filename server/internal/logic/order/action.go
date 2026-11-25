@@ -335,17 +335,21 @@ func (s *sOrder) RecordSave(ctx context.Context, in *orderin.RecordSaveInp) (int
 	}
 
 	for attempt := 0; attempt < 5; attempt++ {
-		orderNo, err := genOrderNo(ctx)
-		if err != nil {
-			return 0, err
+		if attempt == 0 {
+			data["order_no"] = genOrderNoFast()
+		} else {
+			orderNo, genErr := genOrderNo(ctx)
+			if genErr != nil {
+				return 0, genErr
+			}
+			data["order_no"] = orderNo
 		}
-		data["order_no"] = orderNo
-		_, err = dao.Order.Ctx(ctx).Data(data).Insert()
-		if err == nil {
+		_, insertErr := dao.Order.Ctx(ctx).Data(data).Insert()
+		if insertErr == nil {
 			break
 		}
-		if !isDuplicateEntry(err) {
-			return 0, err
+		if !isDuplicateEntry(insertErr) {
+			return 0, insertErr
 		}
 		if attempt == 4 {
 			return 0, gerror.New("创建订单失败：订单编号冲突")
@@ -707,7 +711,14 @@ func (s *sOrder) AdminSave(ctx context.Context, in *orderin.AdminSaveInp) error 
 	})
 }
 
-// genOrderNo 生成当日订单编号：yyyyMMdd + 4 位序号
+// genOrderNoFast 按毫秒尾数生成候选编号，绝大多数情况不用查库
+func genOrderNoFast() string {
+	date := time.Now().Format("20060102")
+	seq := time.Now().UnixNano() / int64(time.Millisecond) % 10000
+	return fmt.Sprintf("%s%04d", date, seq)
+}
+
+// genOrderNo 按库里当日最大编号顺延，撞号时兜底
 func genOrderNo(ctx context.Context) (string, error) {
 	date := time.Now().Format("20060102")
 	one, err := g.DB().GetOne(ctx, "SELECT MAX(order_no) AS no FROM "+dao.Order.Table()+" WHERE order_no LIKE ?", date+"%")
