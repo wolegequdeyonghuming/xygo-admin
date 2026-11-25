@@ -21,6 +21,7 @@ import (
 	_ "xygo/internal/logic/memberscorelog"
 	_ "xygo/internal/logic/monitor"
 	_ "xygo/internal/logic/notice"
+	_ "xygo/internal/logic/order"
 	_ "xygo/internal/logic/post"
 	_ "xygo/internal/logic/queue"
 	_ "xygo/internal/logic/sms"

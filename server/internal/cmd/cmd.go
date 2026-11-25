@@ -25,6 +25,7 @@ import (
 	"xygo/internal/controller/admin"
 	"xygo/internal/controller/hello"
 	"xygo/internal/controller/member"
+	"xygo/internal/controller/order"
 	"xygo/internal/controller/site"
 	"xygo/internal/controller/staff"
 	"xygo/internal/controller/system"
@@ -151,6 +152,7 @@ var (
 					ag.Middleware(middleware.OperationLog)
 					ag.Bind(
 						admin.NewV1(),
+						order.NewV1(),
 					)
 				})
 
