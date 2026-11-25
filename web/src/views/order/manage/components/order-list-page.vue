@@ -37,19 +37,40 @@
       :order-id="detailOrderId"
       @action="handleDetailAction"
     />
+
+    <RecordDialog v-model:visible="recordVisible" :order="activeDetail" @submitted="refreshData" />
+    <DispatchDialog v-model:visible="dispatchVisible" :order="activeDetail" :mode="dispatchMode" @submitted="refreshData" />
+    <AppointDialog v-model:visible="appointVisible" :order="activeDetail" @submitted="refreshData" />
+    <VisitDialog v-model:visible="visitVisible" :order="activeDetail" :mode="visitMode" @submitted="refreshData" />
+    <HandleDialog v-model:visible="handleVisible" :order="activeDetail" @submitted="refreshData" />
+    <EditDialog v-model:visible="editVisible" :order="activeDetail" @submitted="refreshData" />
   </div>
 </template>
 
 <script setup lang="ts">
   import { useTable } from '@/hooks/core/useTable'
-  import { fetchOrderList, fetchMyPerm, exportOrders } from '@/api/order/manage'
-  import type { OrderListItem } from '@/api/order/types'
-  import { ElButton, ElDropdown, ElDropdownItem, ElDropdownMenu, ElMessage } from 'element-plus'
+  import {
+    fetchOrderList,
+    fetchMyPerm,
+    exportOrders,
+    fetchOrderDetail,
+    reopenOrder,
+    changeOrderArchive,
+    deleteOrder
+  } from '@/api/order/manage'
+  import type { OrderDetail, OrderListItem } from '@/api/order/types'
+  import { ElButton, ElDropdown, ElDropdownItem, ElDropdownMenu, ElMessage, ElMessageBox } from 'element-plus'
   import { formatTimestamp } from '@/utils/time'
   import { ACTION_LABEL, ACTION_ORDER, APPOINT_RESULT_NAME, VISIT_RESULT_NAME } from '../constants'
   import OrderSearch from './order-search.vue'
   import OrderStatusTag from './order-status-tag.vue'
   import OrderDetailDialog from './order-detail-dialog.vue'
+  import RecordDialog from './record-dialog.vue'
+  import DispatchDialog from './dispatch-dialog.vue'
+  import AppointDialog from './appoint-dialog.vue'
+  import VisitDialog from './visit-dialog.vue'
+  import HandleDialog from './handle-dialog.vue'
+  import EditDialog from './edit-dialog.vue'
 
   const props = defineProps<{ statuses?: number[]; lockStatus?: boolean }>()
   const emit = defineEmits<{
@@ -69,6 +90,16 @@
 
   const detailVisible = ref(false)
   const detailOrderId = ref('')
+  const activeDetail = ref<OrderDetail | null>(null)
+
+  const recordVisible = ref(false)
+  const dispatchVisible = ref(false)
+  const dispatchMode = ref<'dispatch' | 'reassign'>('dispatch')
+  const appointVisible = ref(false)
+  const visitVisible = ref(false)
+  const visitMode = ref<'visit' | 'update'>('visit')
+  const handleVisible = ref(false)
+  const editVisible = ref(false)
   const canRecord = ref(false)
   const canExport = ref(false)
   const exporting = ref(false)
@@ -101,12 +132,70 @@
   // 操作按钮列渲染
   function onOpenDetail(row: OrderListItem) {
     detailOrderId.value = row.id
+    activeDetail.value = null
     detailVisible.value = true
   }
 
-  function handleDetailAction(code: string, row: OrderListItem) {
+  async function handleDetailAction(code: string, row: OrderListItem) {
     detailVisible.value = false
-    emit('action', code, row)
+    await handleAction(code, row)
+  }
+
+  async function openWithDetail(code: string, row: OrderListItem) {
+    activeDetail.value = await fetchOrderDetail(row.id)
+    switch (code) {
+      case 'recordUpdate':
+        recordVisible.value = true
+        break
+      case 'dispatch':
+      case 'reassign':
+        dispatchMode.value = code === 'reassign' ? 'reassign' : 'dispatch'
+        dispatchVisible.value = true
+        break
+      case 'appoint':
+        appointVisible.value = true
+        break
+      case 'visit':
+      case 'visitUpdate':
+        visitMode.value = code === 'visitUpdate' ? 'update' : 'visit'
+        visitVisible.value = true
+        break
+      case 'handle':
+        handleVisible.value = true
+        break
+      case 'adminEdit':
+        editVisible.value = true
+        break
+    }
+  }
+
+  async function handleAction(code: string, row: OrderListItem) {
+    if (code === 'reopen') {
+      await ElMessageBox.confirm('确认将订单重新激活并派单？', '提示', { type: 'warning' })
+      await reopenOrder({ id: row.id })
+      ElMessage.success('已激活')
+      refreshData()
+      return
+    }
+    if (code === 'archiveChange') {
+      const toStatus = row.orderStatus === 50 ? 60 : 50
+      const text = toStatus === 60 ? '确认将该单转为未成交？' : '确认将该单转为待跟进？'
+      await ElMessageBox.confirm(text, '提示', { type: 'warning' })
+      await changeOrderArchive({ id: row.id, toStatus })
+      ElMessage.success('已更新')
+      refreshData()
+      return
+    }
+    if (code === 'delete') {
+      await ElMessageBox.confirm(`确认删除客户 ${row.customerName}（${row.contactPhone}）这条订单？`, '提示', {
+        type: 'warning'
+      })
+      await deleteOrder({ id: row.id })
+      ElMessage.success('已删除')
+      refreshData()
+      return
+    }
+    await openWithDetail(code, row)
   }
 
   const OperationButtons = defineComponent({
@@ -224,7 +313,7 @@
           label: '操作',
           width: 240,
           fixed: 'right',
-          formatter: (row: OrderListItem) => h(OperationButtons, { row, onDetail: () => onOpenDetail(row), onAction: (code: string) => emit('action', code, row) })
+          formatter: (row: OrderListItem) => h(OperationButtons, { row, onDetail: () => onOpenDetail(row), onAction: (code: string) => handleAction(code, row) })
         }
       ]
     }
