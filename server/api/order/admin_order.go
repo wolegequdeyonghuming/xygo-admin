@@ -282,3 +282,30 @@ type OrderNotifyRuleSaveReq struct {
 
 // OrderNotifyRuleSaveRes 保存通知规则出参
 type OrderNotifyRuleSaveRes struct{}
+// OrderConfigReq 读取配置
+type OrderConfigReq struct {
+	g.Meta `path:"/admin/order/config" method:"get" tags:"Order" summary:"订单配置"`
+}
+
+// OrderConfigRes 读取配置出参
+type OrderConfigRes struct {
+	*in.ConfigModel
+}
+
+// OrderScopeSaveReq 保存数据范围
+type OrderScopeSaveReq struct {
+	g.Meta `path:"/admin/order/config/scope/save" method:"post" tags:"Order" summary:"保存数据范围"`
+	in.ScopeSaveInp
+}
+
+// OrderScopeSaveRes 保存数据范围出参
+type OrderScopeSaveRes struct{}
+
+// OrderPermSaveReq 保存权限
+type OrderPermSaveReq struct {
+	g.Meta `path:"/admin/order/config/perm/save" method:"post" tags:"Order" summary:"保存订单权限"`
+	in.PermSaveInp
+}
+
+// OrderPermSaveRes 保存权限出参
+type OrderPermSaveRes struct{}

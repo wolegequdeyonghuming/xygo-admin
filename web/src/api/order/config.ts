@@ -53,3 +53,21 @@ export function fetchNotifyRules() {
 export function saveNotifyRule(params: any) {
   return adminRequest.post({ url: '/order/notify/rule/save', params })
 }
+/** 读取订单配置 */
+export function fetchOrderConfig() {
+  return adminRequest.get<{
+    roles: { id: string; name: string; key: string }[]
+    perms: { roleKey: string; permKey: string; canOperate: number }[]
+    scopes: { roleKey: string; scopeType: string; statusFilter: string }[]
+  }>({ url: '/order/config' })
+}
+
+/** 保存数据范围 */
+export function saveScopeConfig(params: { roleKey: string; scopeType: string; statusFilter?: string }) {
+  return adminRequest.post({ url: '/order/config/scope/save', params })
+}
+
+/** 保存权限 */
+export function savePermConfig(items: { roleKey: string; permKey: string; canOperate: number }[]) {
+  return adminRequest.post({ url: '/order/config/perm/save', params: { items } })
+}

@@ -224,3 +224,23 @@ func (c *ControllerV1) OrderNotifyRuleSave(ctx context.Context, req *api.OrderNo
 	err = service.Order().NotifyRuleSave(ctx, &req.NotifyRuleSaveInp)
 	return &api.OrderNotifyRuleSaveRes{}, err
 }
+// OrderConfig 读取配置
+func (c *ControllerV1) OrderConfig(ctx context.Context, req *api.OrderConfigReq) (res *api.OrderConfigRes, err error) {
+	cfg, err := service.Order().OrderConfig(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &api.OrderConfigRes{cfg}, nil
+}
+
+// OrderScopeSave 保存数据范围
+func (c *ControllerV1) OrderScopeSave(ctx context.Context, req *api.OrderScopeSaveReq) (res *api.OrderScopeSaveRes, err error) {
+	err = service.Order().SaveScope(ctx, &req.ScopeSaveInp)
+	return &api.OrderScopeSaveRes{}, err
+}
+
+// OrderPermSave 保存权限
+func (c *ControllerV1) OrderPermSave(ctx context.Context, req *api.OrderPermSaveReq) (res *api.OrderPermSaveRes, err error) {
+	err = service.Order().SavePerm(ctx, &req.PermSaveInp)
+	return &api.OrderPermSaveRes{}, err
+}

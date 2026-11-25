@@ -55,6 +55,11 @@ type IOrder interface {
 	// 通知规则
 	NotifyRuleList(ctx context.Context) ([]in.NotifyRuleItem, error)
 	NotifyRuleSave(ctx context.Context, req *in.NotifyRuleSaveInp) error
+
+	// 配置
+	OrderConfig(ctx context.Context) (*in.ConfigModel, error)
+	SaveScope(ctx context.Context, req *in.ScopeSaveInp) error
+	SavePerm(ctx context.Context, req *in.PermSaveInp) error
 }
 
 var orderService IOrder

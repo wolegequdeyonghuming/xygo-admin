@@ -397,3 +397,49 @@ type NotifyRuleSaveInp struct {
 	ContentTemplate string `json:"contentTemplate" dc:"内容模板"`
 	Remark          string `json:"remark" dc:"备注"`
 }
+// RoleItem 角色项
+type RoleItem struct {
+	Id   int64  `json:"id,string" dc:"角色ID"`
+	Name string `json:"name" dc:"角色名称"`
+	Key  string `json:"key" dc:"角色标识"`
+}
+
+// PermItem 权限项
+type PermItem struct {
+	RoleKey    string `json:"roleKey" dc:"角色"`
+	PermKey    string `json:"permKey" dc:"权限键"`
+	CanOperate int    `json:"canOperate" dc:"是否允许"`
+}
+
+// ScopeItem 数据范围项
+type ScopeItem struct {
+	RoleKey      string `json:"roleKey" dc:"角色"`
+	ScopeType    string `json:"scopeType" dc:"范围类型"`
+	StatusFilter string `json:"statusFilter" dc:"状态过滤"`
+}
+
+// ConfigModel 订单配置
+type ConfigModel struct {
+	Roles  []RoleItem  `json:"roles"`
+	Perms  []PermItem  `json:"perms"`
+	Scopes []ScopeItem `json:"scopes"`
+}
+
+// ScopeSaveInp 保存数据范围
+type ScopeSaveInp struct {
+	RoleKey      string `json:"roleKey" v:"required#角色不能为空" dc:"角色"`
+	ScopeType    string `json:"scopeType" v:"required#范围不能为空" dc:"范围类型"`
+	StatusFilter string `json:"statusFilter" dc:"状态过滤"`
+}
+
+// PermSaveItem 权限保存项
+type PermSaveItem struct {
+	RoleKey    string `json:"roleKey" dc:"角色"`
+	PermKey    string `json:"permKey" dc:"权限键"`
+	CanOperate int    `json:"canOperate" dc:"是否允许"`
+}
+
+// PermSaveInp 保存权限
+type PermSaveInp struct {
+	Items []PermSaveItem `json:"items" v:"required#权限项不能为空" dc:"权限项"`
+}
