@@ -6,6 +6,9 @@ server/resource/public/dist/*
 
 *.exe
 *.exe~
+
+# 本地自测截图产物
+artifacts/
 node_modules/
 mobile/
 .update-test/
