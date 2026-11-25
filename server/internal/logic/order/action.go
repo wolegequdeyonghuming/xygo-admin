@@ -16,7 +16,6 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/gogf/gf/v2/database/gdb"
@@ -708,35 +707,27 @@ func (s *sOrder) AdminSave(ctx context.Context, in *orderin.AdminSaveInp) error 
 	})
 }
 
-// genOrderNo 生成当日订单编号：yyyyMMdd + 4 位序号，序号在进程内自增，跨天从库里续上
+// genOrderNo 生成当日订单编号：yyyyMMdd + 4 位序号
 func genOrderNo(ctx context.Context) (string, error) {
-	orderNoMu.Lock()
-	defer orderNoMu.Unlock()
-
 	date := time.Now().Format("20060102")
-	if orderNoDate != date {
-		one, err := g.DB().GetOne(ctx, "SELECT MAX(order_no) AS no FROM "+dao.Order.Table()+" WHERE order_no LIKE ?", date+"%")
-		if err != nil {
-			return "", err
-		}
-		lastNo := ""
-		if one != nil {
-			lastNo = one["no"].String()
-		}
-		seq := 0
-		if len(lastNo) == len(date)+4 {
-			if v, convErr := strconv.Atoi(lastNo[len(date):]); convErr == nil {
-				seq = v
-			}
-		}
-		orderNoDate = date
-		orderNoSeq = seq
+	one, err := g.DB().GetOne(ctx, "SELECT MAX(order_no) AS no FROM "+dao.Order.Table()+" WHERE order_no LIKE ?", date+"%")
+	if err != nil {
+		return "", err
 	}
-	orderNoSeq++
-	if orderNoSeq > 9999 {
+	lastNo := ""
+	if one != nil {
+		lastNo = one["no"].String()
+	}
+	seq := 1
+	if len(lastNo) == len(date)+4 {
+		if v, convErr := strconv.Atoi(lastNo[len(date):]); convErr == nil {
+			seq = v + 1
+		}
+	}
+	if seq > 9999 {
 		return "", gerror.New("当日订单编号序号已用尽")
 	}
-	return fmt.Sprintf("%s%04d", orderNoDate, orderNoSeq), nil
+	return fmt.Sprintf("%s%04d", date, seq), nil
 }
 
 // isDuplicateEntry 判断唯一索引冲突
@@ -748,10 +739,6 @@ func isDuplicateEntry(err error) bool {
 }
 
 var (
-	orderNoMu   sync.Mutex
-	orderNoDate string
-	orderNoSeq  int
-
 	_ = gconv.Int
 	_ = errors.New
 	_ = consts.RoleAdmin
