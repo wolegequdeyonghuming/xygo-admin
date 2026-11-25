@@ -6,7 +6,6 @@ package logic
 
 import (
 	_ "xygo/internal/logic/admin"
-	_ "xygo/internal/logic/bizorder"
 	_ "xygo/internal/logic/chat"
 	_ "xygo/internal/logic/cmsdoc"
 	_ "xygo/internal/logic/cron"
@@ -25,7 +24,6 @@ import (
 	_ "xygo/internal/logic/post"
 	_ "xygo/internal/logic/queue"
 	_ "xygo/internal/logic/sms"
-	_ "xygo/internal/logic/staff"
 	_ "xygo/internal/logic/sysconfig"
 	_ "xygo/internal/logic/user"
 	_ "xygo/internal/logic/wm"

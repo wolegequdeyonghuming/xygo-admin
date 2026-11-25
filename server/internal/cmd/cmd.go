@@ -27,7 +27,6 @@ import (
 	"xygo/internal/controller/member"
 	"xygo/internal/controller/order"
 	"xygo/internal/controller/site"
-	"xygo/internal/controller/staff"
 	"xygo/internal/controller/system"
 	"xygo/internal/controller/wm"
 	"xygo/internal/library/cache"
@@ -172,13 +171,6 @@ var (
 					)
 				})
 
-				// 收单小程序接口（后台 admin token + 角色守卫，白名单 /staff/auth/login）
-				group.Group("/staff", func(sg *ghttp.RouterGroup) {
-					sg.Middleware(middleware.StaffAuth)
-					sg.Bind(
-						staff.NewV1(),
-					)
-				})
 			})
 
 			// =============== WebSocket 端点 ===============
