@@ -120,7 +120,11 @@ export function fetchAgents() {
 
 /** 导出订单 */
 export function exportOrders(params: any) {
-  return adminRequest.get<Blob>({ url: '/order/export', params, responseType: 'blob' })
+  return adminRequest.get<Blob>({
+    url: '/order/export',
+    params: { ...params, page: 1, pageSize: 100 },
+    responseType: 'blob'
+  })
 }
 
 /** 我的权限 */

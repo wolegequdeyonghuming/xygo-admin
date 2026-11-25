@@ -29,15 +29,45 @@ import (
 	"xygo/internal/model/entity"
 	"xygo/internal/model/input/form"
 	in "xygo/internal/model/input/orderin"
-	"xygo/internal/service"
 )
+
+// orderListModel 订单联查：话务员、收单员、派单员、区域字典、预约标记
+func orderListModel(ctx context.Context) *gdb.Model {
+	flowAppointed := "(SELECT DISTINCT order_id FROM " + dao.OrderFlow.Table() + " WHERE action = 'appoint')"
+	dispatcherNames := "(SELECT GROUP_CONCAT(COALESCE(NULLIF(u2.real_name, ''), u2.nickname, u2.username) ORDER BY u2.id SEPARATOR '、') " +
+		"FROM " + dao.AdminUser.Table() + " u2 " +
+		"JOIN " + dao.AdminUserRole.Table() + " aur2 ON aur2.user_id = u2.id " +
+		"JOIN " + dao.AdminRole.Table() + " r2 ON r2.id = aur2.role_id " +
+		"WHERE r2.key = 'dispatcher' AND r2.status = 1 AND u2.status = 1)"
+	return dao.Order.Ctx(ctx).As("t").
+		LeftJoin(dao.AdminUser.Table()+" tele", "tele.id = t.telemarketer_id").
+		LeftJoin(dao.AdminUser.Table()+" ag", "ag.id = t.agent_id").
+		LeftJoin(dao.AdminUser.Table()+" disp", "disp.id = t.dispatcher_id").
+		LeftJoin(dao.SysDictType.Table()+" dt", "dt.type = 'area'").
+		LeftJoin(dao.SysDictData.Table()+" dd", "dd.dict_type_id = dt.id AND dd.value = CAST(t.area AS CHAR)").
+		LeftJoin(flowAppointed+" app", "app.order_id = t.id").
+		LeftJoin(dispatcherNames+" dn", "1 = 1")
+}
+
+// orderListFields 联查字段
+func orderListFields() string {
+	return "t.*, " +
+		"COALESCE(NULLIF(tele.real_name, ''), tele.nickname, tele.username, '') AS telemarketer_name, " +
+		"COALESCE(NULLIF(ag.real_name, ''), ag.nickname, ag.username, '') AS agent_name, " +
+		"COALESCE(NULLIF(disp.real_name, ''), disp.nickname, disp.username, '') AS dispatcher_name, " +
+		"IFNULL(dd.label, '') AS area_label, " +
+		"CASE WHEN app.order_id IS NULL THEN 0 ELSE 1 END AS appoint_flag, " +
+		"IFNULL(dn.names, '') AS dispatcher_names"
+}
 
 type listRow struct {
 	entity.Order
-	TelemarketerName  string `json:"telemarketer_name"`
-	AgentName         string `json:"agent_name"`
-	AreaLabel         string `json:"area_label"`
-	DispatcherNames   string `json:"dispatcher_names"`
+	TelemarketerName string `json:"telemarketer_name"`
+	AgentName        string `json:"agent_name"`
+	DispatcherName   string `json:"dispatcher_name"`
+	AreaLabel        string `json:"area_label"`
+	AppointFlag      int    `json:"appoint_flag"`
+	DispatcherNames  string `json:"dispatcher_names"`
 }
 
 type listFilter struct {
@@ -144,49 +174,8 @@ func parseDayEnd(s string) int64 {
 	return t.Add(24*time.Hour - time.Second).Unix()
 }
 
-// areaLabelMap 区县字典，直接查
-func areaLabelMap(ctx context.Context) map[string]string {
-	result := make(map[string]string)
-	items, err := service.Dict().GetByType(ctx, "area")
-	if err != nil {
-		return result
-	}
-	for _, item := range items {
-		result[item.Value] = item.Label
-	}
-	return result
-}
-
-// dispatcherNamesText 派单员姓名，逗号分隔
-func dispatcherNamesText(ctx context.Context) string {
-	var rows []struct {
-		Name string `json:"name"`
-	}
-	err := dao.AdminUser.Ctx(ctx).As("u").
-		LeftJoin(dao.AdminUserRole.Table()+" aur", "aur.user_id = u.id").
-		LeftJoin(dao.AdminRole.Table()+" r", "r.id = aur.role_id").
-		Where("r.key", of.RoleDispatcher).
-		Where("r.status", 1).
-		Where("u.status", 1).
-		Fields("COALESCE(NULLIF(u.real_name, ''), u.nickname, u.username) AS name").
-		OrderAsc("u.id").Scan(&rows)
-	if err != nil || len(rows) == 0 {
-		return "派单员"
-	}
-	names := make([]string, 0, len(rows))
-	for _, r := range rows {
-		if r.Name != "" {
-			names = append(names, r.Name)
-		}
-	}
-	if len(names) == 0 {
-		return "派单员"
-	}
-	return strings.Join(names, "、")
-}
-
 // toListItem 实体转列表项
-func toListItem(ctx context.Context, cfg *PermConfig, role string, userId int64, row *listRow, labels map[string]string, dispatcherText string, hasAppoint bool) in.ListItem {
+func toListItem(ctx context.Context, cfg *PermConfig, role string, userId int64, row *listRow) in.ListItem {
 	o := &row.Order
 	item := in.ListItem{
 		Id:               o.Id,
@@ -196,12 +185,7 @@ func toListItem(ctx context.Context, cfg *PermConfig, role string, userId int64,
 		CustomerName:     o.CustomerName,
 		ContactPhone:     o.ContactPhone,
 		Area:             o.Area,
-		AreaLabel: func() string {
-			if row.AreaLabel != "" {
-				return row.AreaLabel
-			}
-			return labels[strconv.Itoa(o.Area)]
-		}(),
+		AreaLabel:        row.AreaLabel,
 		BusinessType:     o.BusinessType,
 		ScheduleDate:     o.ScheduleDate,
 		VisitDate:        o.VisitDate,
@@ -217,7 +201,10 @@ func toListItem(ctx context.Context, cfg *PermConfig, role string, userId int64,
 	}
 	switch o.OrderStatus {
 	case of.StatusPendingDispatch:
-		item.HandlerName = dispatcherText
+		item.HandlerName = row.DispatcherNames
+		if item.HandlerName == "" {
+			item.HandlerName = "派单员"
+		}
 	case of.StatusPendingAppoint, of.StatusPendingVisit:
 		item.HandlerName = row.AgentName
 	case of.StatusPendingHandle, of.StatusPendingFollow, of.StatusClosed:
@@ -225,11 +212,11 @@ func toListItem(ctx context.Context, cfg *PermConfig, role string, userId int64,
 	case of.StatusCompleted:
 		item.HandlerName = "-"
 	}
-	item.Actions = buildActions(cfg, role, userId, o, hasAppoint)
+	item.Actions = buildActions(cfg, role, userId, o, row.AppointFlag == 1)
 	return item
 }
 
-// List 订单列表
+// List 订单列表：权限缓存 + 计数 + 一次联查
 func (s *sOrder) List(ctx context.Context, req *in.ListInp) (*in.ListModel, error) {
 	role := currentRole(ctx)
 	userId := currentUserId(ctx)
@@ -241,10 +228,6 @@ func (s *sOrder) List(ctx context.Context, req *in.ListInp) (*in.ListModel, erro
 		return &in.ListModel{List: []in.ListItem{}}, nil
 	}
 
-	model := dao.Order.Ctx(ctx).As("t").Where("t.is_deleted", 0)
-	model = applyFilter(model, buildFilter(req), role, userId)
-	model = cfg.ApplyScope(model, role, userId)
-
 	page, size := req.Page, req.PageSize
 	if page <= 0 {
 		page = 1
@@ -252,6 +235,15 @@ func (s *sOrder) List(ctx context.Context, req *in.ListInp) (*in.ListModel, erro
 	if size <= 0 {
 		size = 20
 	}
+
+	countModel := dao.Order.Ctx(ctx).As("t").Where("t.is_deleted", 0)
+	countModel = applyFilter(countModel, buildFilter(req), role, userId)
+	countModel = cfg.ApplyScope(countModel, role, userId)
+
+	listModel := orderListModel(ctx).Where("t.is_deleted", 0)
+	listModel = applyFilter(listModel, buildFilter(req), role, userId)
+	listModel = cfg.ApplyScope(listModel, role, userId)
+
 	var (
 		count int
 		rows  []listRow
@@ -261,7 +253,7 @@ func (s *sOrder) List(ctx context.Context, req *in.ListInp) (*in.ListModel, erro
 	errCh := make(chan error, 2)
 	go func() {
 		defer wg.Done()
-		v, countErr := model.Clone().Count()
+		v, countErr := countModel.Count()
 		if countErr != nil {
 			errCh <- countErr
 			return
@@ -270,16 +262,7 @@ func (s *sOrder) List(ctx context.Context, req *in.ListInp) (*in.ListModel, erro
 	}()
 	go func() {
 		defer wg.Done()
-		listModel := model.Clone().
-			LeftJoin(dao.AdminUser.Table()+" tele", "tele.id = t.telemarketer_id").
-			LeftJoin(dao.AdminUser.Table()+" ag", "ag.id = t.agent_id")
-		listErr := listModel.Fields("t.*, " +
-			"COALESCE(NULLIF(tele.real_name, ''), tele.nickname, tele.username, '') AS telemarketer_name, " +
-			"COALESCE(NULLIF(ag.real_name, ''), ag.nickname, ag.username, '') AS agent_name, " +
-			"(SELECT d2.label FROM "+dao.SysDictData.Table()+" d2 JOIN "+dao.SysDictType.Table()+" t2 ON t2.id = d2.dict_type_id WHERE t2.type = 'area' AND d2.value = CAST(t.area AS CHAR) LIMIT 1) AS area_label, " +
-			"(SELECT GROUP_CONCAT(COALESCE(NULLIF(u2.real_name, ''), u2.nickname, u2.username) ORDER BY u2.id SEPARATOR '、') FROM "+dao.AdminUser.Table()+" u2 JOIN "+dao.AdminUserRole.Table()+" aur2 ON aur2.user_id = u2.id JOIN "+dao.AdminRole.Table()+" r2 ON r2.id = aur2.role_id WHERE r2.key = 'dispatcher' AND r2.status = 1 AND u2.status = 1) AS dispatcher_names").
-			Page(page, size).OrderDesc("t.id").Scan(&rows)
-		if listErr != nil {
+		if listErr := listModel.Fields(orderListFields()).Page(page, size).OrderDesc("t.id").Scan(&rows); listErr != nil {
 			errCh <- listErr
 		}
 	}()
@@ -290,14 +273,9 @@ func (s *sOrder) List(ctx context.Context, req *in.ListInp) (*in.ListModel, erro
 	default:
 	}
 
-	labels := map[string]string{}
 	list := make([]in.ListItem, 0, len(rows))
 	for i := range rows {
-		dispatcherText := rows[i].DispatcherNames
-		if dispatcherText == "" {
-			dispatcherText = "派单员"
-		}
-		list = append(list, toListItem(ctx, cfg, role, userId, &rows[i], labels, dispatcherText, rows[i].HasAppoint == 1))
+		list = append(list, toListItem(ctx, cfg, role, userId, &rows[i]))
 	}
 	return &in.ListModel{List: list, PageRes: form.PageRes{Page: page, PageSize: size, Total: count}}, nil
 }
@@ -321,32 +299,20 @@ func (s *sOrder) loadVisibleOrder(ctx context.Context, id int64) (*entity.Order,
 	return &order, cfg, role, userId, nil
 }
 
-// View 订单详情
+// View 订单详情：一次联查取全部展示字段
 func (s *sOrder) View(ctx context.Context, id int64) (*in.DetailModel, error) {
 	order, cfg, role, userId, err := s.loadVisibleOrder(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 	var row listRow
-	err = dao.Order.Ctx(ctx).As("t").
-		LeftJoin(dao.AdminUser.Table()+" tele", "tele.id = t.telemarketer_id").
-		LeftJoin(dao.AdminUser.Table()+" ag", "ag.id = t.agent_id").
-		Where("t.id", id).
-		Fields("t.*, " +
-			"COALESCE(NULLIF(tele.real_name, ''), tele.nickname, tele.username, '') AS telemarketer_name, " +
-			"COALESCE(NULLIF(ag.real_name, ''), ag.nickname, ag.username, '') AS agent_name").
-		Scan(&row)
+	err = orderListModel(ctx).Where("t.id", id).Fields(orderListFields()).Scan(&row)
 	if err != nil {
 		return nil, err
 	}
-	labels := areaLabelMap(ctx)
-	dispatcherText := "派单员"
-	if order.OrderStatus == of.StatusPendingDispatch {
-		dispatcherText = dispatcherNamesText(ctx)
-	}
 
 	detail := &in.DetailModel{}
-	detail.ListItem = toListItem(ctx, cfg, role, userId, &row, labels, dispatcherText, order.HasAppoint == 1)
+	detail.ListItem = toListItem(ctx, cfg, role, userId, &row)
 	detail.AvailableTimeDesc = order.AvailableTimeDesc
 	detail.InstallAddress = order.InstallAddress
 	detail.ExpiryDate = order.ExpiryDate
@@ -373,26 +339,8 @@ func (s *sOrder) View(ctx context.Context, id int64) (*in.DetailModel, error) {
 	detail.Remark = order.Remark
 	detail.CreatedBy = order.CreatedBy
 	detail.DispatcherId = order.DispatcherId
-	detail.DispatcherName = userNameById(ctx, order.DispatcherId)
+	detail.DispatcherName = row.DispatcherName
 	return detail, nil
-}
-
-// userNameById 查用户姓名
-func userNameById(ctx context.Context, id int64) string {
-	if id <= 0 {
-		return ""
-	}
-	one, err := dao.AdminUser.Ctx(ctx).Fields("real_name,nickname,username").Where("id", id).One()
-	if err != nil || one == nil {
-		return ""
-	}
-	if v := one["real_name"].String(); v != "" {
-		return v
-	}
-	if v := one["nickname"].String(); v != "" {
-		return v
-	}
-	return one["username"].String()
 }
 
 // FlowList 流程流水
@@ -406,10 +354,6 @@ func (s *sOrder) FlowList(ctx context.Context, orderId int64) (*in.FlowListModel
 	}
 	list := make([]in.FlowItem, 0, len(rows))
 	for _, r := range rows {
-		name := r.OperatorName
-		if name == "" {
-			name = userNameById(ctx, r.OperatorId)
-		}
 		list = append(list, in.FlowItem{
 			Id:           r.Id,
 			Action:       r.Action,
@@ -417,7 +361,7 @@ func (s *sOrder) FlowList(ctx context.Context, orderId int64) (*in.FlowListModel
 			FromStatus:   r.FromStatus,
 			ToStatus:     r.ToStatus,
 			OperatorId:   r.OperatorId,
-			OperatorName: name,
+			OperatorName: r.OperatorName,
 			OwnerId:      r.OwnerId,
 			TargetUserId: r.TargetUserId,
 			Remark:       r.Remark,
@@ -554,7 +498,9 @@ func (s *sOrder) Board(ctx context.Context) (*in.BoardModel, error) {
 		AreaLabel string `json:"area_label"`
 	}
 	err = dao.Order.Ctx(ctx).As("o").
-		Fields("o.*, (SELECT d2.label FROM "+dao.SysDictData.Table()+" d2 JOIN "+dao.SysDictType.Table()+" t2 ON t2.id = d2.dict_type_id WHERE t2.type = 'area' AND d2.value = CAST(o.area AS CHAR) LIMIT 1) AS area_label").
+		LeftJoin(dao.SysDictType.Table()+" dt", "dt.type = 'area'").
+		LeftJoin(dao.SysDictData.Table()+" dd", "dd.dict_type_id = dt.id AND dd.value = CAST(o.area AS CHAR)").
+		Fields("o.*, IFNULL(dd.label, '') AS area_label").
 		WhereIn("o.agent_id", ids).
 		WhereIn("o.order_status", []int{of.StatusPendingAppoint, of.StatusPendingVisit}).
 		Where("o.is_deleted", 0).

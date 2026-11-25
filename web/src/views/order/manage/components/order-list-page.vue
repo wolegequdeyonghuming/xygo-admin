@@ -349,7 +349,7 @@
     if (exporting.value) return
     exporting.value = true
     try {
-      const blob = await exportOrders({ ...currentParams(), page: 1, pageSize: 5000 })
+      const blob = await exportOrders(currentParams())
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url

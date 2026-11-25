@@ -236,18 +236,12 @@ func (s *sOrder) Export(ctx context.Context, r *ghttp.Request, req *in.ListInp) 
 		return permDenied("当前角色没有导出权限")
 	}
 
-	model := dao.Order.Ctx(ctx).As("t").
-		LeftJoin(dao.AdminUser.Table()+" tele", "tele.id = t.telemarketer_id").
-		LeftJoin(dao.AdminUser.Table()+" ag", "ag.id = t.agent_id").
-		Where("t.is_deleted", 0)
+	model := orderListModel(ctx).Where("t.is_deleted", 0)
 	model = applyFilter(model, buildFilter(req), role, userId)
 	model = cfg.ApplyScope(model, role, userId)
 
 	var rows []listRow
-	err = model.Fields("t.*, " +
-		"COALESCE(NULLIF(tele.real_name, ''), tele.nickname, tele.username, '') AS telemarketer_name, " +
-		"COALESCE(NULLIF(ag.real_name, ''), ag.nickname, ag.username, '') AS agent_name").
-		OrderDesc("t.id").Limit(5000).Scan(&rows)
+	err = model.Fields(orderListFields()).OrderDesc("t.id").Limit(5000).Scan(&rows)
 	if err != nil {
 		return err
 	}
@@ -268,9 +262,8 @@ func (s *sOrder) Export(ctx context.Context, r *ghttp.Request, req *in.ListInp) 
 	}
 	headers := headerRows[0]
 
-	labels := areaLabelMap(ctx)
 	for i, row := range rows {
-		values := exportCellValues(ctx, &row, labels, columnMap)
+		values := exportCellValues(ctx, &row, columnMap)
 		line := i + 2
 		for col := 0; col < len(headers); col++ {
 			header := strings.TrimSpace(headers[col])
@@ -337,7 +330,7 @@ func enabledTemplate(ctx context.Context) (string, map[string]string, error) {
 }
 
 // exportCellValues 组装单行导出的字段值
-func exportCellValues(ctx context.Context, row *listRow, labels map[string]string, columnMap map[string]string) map[string]any {
+func exportCellValues(ctx context.Context, row *listRow, columnMap map[string]string) map[string]any {
 	appointResultName := ""
 	switch row.AppointResult {
 	case 1:
@@ -369,7 +362,7 @@ func exportCellValues(ctx context.Context, row *listRow, labels map[string]strin
 		"scheduleDate":      formatTime(row.ScheduleDate),
 		"customerName":      row.CustomerName,
 		"availableTimeDesc": row.AvailableTimeDesc,
-		"areaLabel":         labels[strconv.Itoa(row.Area)],
+		"areaLabel":         row.AreaLabel,
 		"installAddress":    row.InstallAddress,
 		"contactPhone":      row.ContactPhone,
 		"businessType":      row.BusinessType,

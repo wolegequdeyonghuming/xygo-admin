@@ -124,17 +124,17 @@ func (c *PermConfig) ScopeOf(role string) ScopeRule {
 func (c *PermConfig) ApplyScope(model *gdb.Model, role string, userId int64) *gdb.Model {
 	rule := c.ScopeOf(role)
 	if len(rule.Statuses) > 0 {
-		model = model.WhereIn("order_status", rule.Statuses)
+		model = model.WhereIn("t.order_status", rule.Statuses)
 	}
 	switch rule.ScopeType {
 	case of.ScopeAll:
 		return model
 	case of.ScopeOwnRecord:
-		return model.Where("telemarketer_id", userId)
+		return model.Where("t.telemarketer_id", userId)
 	case of.ScopeOwnAgent:
-		return model.Where("agent_id", userId)
+		return model.Where("t.agent_id", userId)
 	case of.ScopeOwnRelated:
-		return model.Where("(telemarketer_id = ? OR agent_id = ?)", userId, userId)
+		return model.Where("(t.telemarketer_id = ? OR t.agent_id = ?)", userId, userId)
 	default:
 		return model.Where("1 = 0")
 	}
