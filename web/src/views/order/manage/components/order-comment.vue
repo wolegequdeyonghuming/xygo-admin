@@ -7,18 +7,18 @@
   +----------------------------------------------------------------------
   | Author: 喜羊羊 <751300685@qq.com>
   +---------------------------------------------------------------------- -->
-<!-- 订单评论 -->
+<!-- 订单详细情况 -->
 <template>
   <div class="order-comment">
     <div class="comment-header">
-      <span class="title">评论</span>
-      <ElButton link type="primary" @click="dialogVisible = true">全部评论 ({{ list.length }})</ElButton>
+      <span class="title">详细情况</span>
+      <ElButton link type="primary" @click="dialogVisible = true">全部详细情况 ({{ list.length }})</ElButton>
     </div>
     <div v-if="latest" class="latest">
       <div class="latest-meta">{{ latest.userName }} · {{ formatTimestamp(latest.createdAt) }}</div>
       <div class="latest-content">{{ latest.content }}</div>
     </div>
-    <ElEmpty v-else description="暂无评论" :image-size="60" />
+    <ElEmpty v-else description="暂无详细情况" :image-size="60" />
     <div class="comment-input">
       <ElInput
         v-model="content"
@@ -26,13 +26,13 @@
         :rows="2"
         maxlength="500"
         show-word-limit
-        placeholder="说点什么"
+        placeholder="填写详细情况"
         @keyup.ctrl.enter="handleAdd"
       />
       <ElButton type="primary" :loading="saving" @click="handleAdd">发表</ElButton>
     </div>
 
-    <ElDialog v-model="dialogVisible" title="全部评论" width="640">
+    <ElDialog v-model="dialogVisible" title="全部详细情况" width="640">
       <div class="dialog-list">
         <div v-for="item in list" :key="item.id" class="dialog-item">
           <div class="dialog-meta">
@@ -41,7 +41,7 @@
           </div>
           <div class="dialog-content">{{ item.content }}</div>
         </div>
-        <ElEmpty v-if="!list.length" description="暂无评论" :image-size="60" />
+        <ElEmpty v-if="!list.length" description="暂无详细情况" :image-size="60" />
       </div>
     </ElDialog>
   </div>
@@ -85,7 +85,7 @@
   }
 
   async function handleDelete(item: OrderCommentItem) {
-    await ElMessageBox.confirm('确认删除这条评论？', '提示', { type: 'warning' })
+    await ElMessageBox.confirm('确认删除这条详细情况？', '提示', { type: 'warning' })
     await deleteOrderComment(item.id)
     ElMessage.success('已删除')
     await load()

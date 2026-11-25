@@ -129,11 +129,13 @@ func (s *sOrder) SaveScope(ctx context.Context, req *in.ScopeSaveInp) error {
 	}
 	if count > 0 {
 		_, err = dao.OrderScope.Ctx(ctx).Where("role_key", req.RoleKey).Data(data).Update()
+		invalidatePermCache()
 		return err
 	}
 	data["id"] = now
 	data["role_key"] = req.RoleKey
 	_, err = dao.OrderScope.Ctx(ctx).Data(data).Insert()
+	invalidatePermCache()
 	return err
 }
 
@@ -166,5 +168,6 @@ func (s *sOrder) SavePerm(ctx context.Context, req *in.PermSaveInp) error {
 			return err
 		}
 	}
+	invalidatePermCache()
 	return nil
 }

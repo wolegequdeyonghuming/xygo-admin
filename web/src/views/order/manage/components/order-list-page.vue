@@ -274,14 +274,14 @@
           prop: 'areaLabel',
           label: '区域',
           width: 90,
-          formatter: (row: OrderListItem) => row.areaLabel || '—'
+          formatter: (row: OrderListItem) => row.areaLabel || '-'
         },
         {
           prop: 'businessType',
           label: '预约业务',
           minWidth: 110,
           showOverflowTooltip: true,
-          formatter: (row: OrderListItem) => row.businessType || '—'
+          formatter: (row: OrderListItem) => row.businessType || '-'
         },
         {
           prop: 'orderStatus',
@@ -293,19 +293,19 @@
           prop: 'handlerName',
           label: '当前责任人',
           width: 110,
-          formatter: (row: OrderListItem) => row.handlerName || '—'
+          formatter: (row: OrderListItem) => row.handlerName || '-'
         },
         {
           prop: 'appointResult',
           label: '预约结果',
           width: 90,
-          formatter: (row: OrderListItem) => APPOINT_RESULT_NAME[row.appointResult] || '—'
+          formatter: (row: OrderListItem) => APPOINT_RESULT_NAME[row.appointResult] || '-'
         },
         {
           prop: 'visitResult',
           label: '上门结果',
           width: 90,
-          formatter: (row: OrderListItem) => VISIT_RESULT_NAME[row.visitResult] || '—'
+          formatter: (row: OrderListItem) => VISIT_RESULT_NAME[row.visitResult] || '-'
         },
         {
           prop: 'updatedAt',

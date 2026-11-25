@@ -55,4 +55,5 @@ type Order struct {
 	UpdatedAt         int64       `json:"updatedAt"         orm:"updated_at"          description:"更新时间"`                                        // 更新时间
 	IsDeleted         int         `json:"isDeleted"         orm:"is_deleted"          description:"是否删除"`                                        // 是否删除
 	Remark            string      `json:"remark"            orm:"remark"              description:"备注"`                                          // 备注
+	HasAppoint        int         `json:"hasAppoint"        orm:"has_appoint"         description:"是否已填预约"`                                      // 是否已填预约
 }

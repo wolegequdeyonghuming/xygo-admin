@@ -236,18 +236,12 @@ func (s *sOrder) Export(ctx context.Context, r *ghttp.Request, req *in.ListInp) 
 		return permDenied("当前角色没有导出权限")
 	}
 
-	model := dao.Order.Ctx(ctx).As("t").
-		LeftJoin(dao.AdminUser.Table()+" tele", "tele.id = t.telemarketer_id").
-		LeftJoin(dao.AdminUser.Table()+" ag", "ag.id = t.agent_id").
-		Where("t.is_deleted", 0)
+	model := dao.Order.Ctx(ctx).Where("is_deleted", 0)
 	model = applyFilter(model, buildFilter(req), role, userId)
 	model = cfg.ApplyScope(model, role, userId)
 
-	var rows []listRow
-	err = model.Fields("t.*, "+
-		"COALESCE(NULLIF(tele.real_name, ''), tele.nickname, '') AS telemarketer_name, "+
-		"COALESCE(NULLIF(ag.real_name, ''), ag.nickname, '') AS agent_name").
-		OrderDesc("t.id").Limit(5000).Scan(&rows)
+	var rows []entity.Order
+	err = model.OrderDesc("id").Limit(5000).Scan(&rows)
 	if err != nil {
 		return err
 	}
@@ -268,9 +262,10 @@ func (s *sOrder) Export(ctx context.Context, r *ghttp.Request, req *in.ListInp) 
 	}
 	headers := headerRows[0]
 
-	labels := areaLabelMap(ctx)
+	labels := cachedAreaLabels(ctx)
+	names, _ := cachedUserNames(ctx)
 	for i, row := range rows {
-		values := exportCellValues(ctx, &row, labels, columnMap)
+		values := exportCellValues(ctx, &row, labels, names, columnMap)
 		line := i + 2
 		for col := 0; col < len(headers); col++ {
 			header := strings.TrimSpace(headers[col])
@@ -337,7 +332,7 @@ func enabledTemplate(ctx context.Context) (string, map[string]string, error) {
 }
 
 // exportCellValues 组装单行导出的字段值
-func exportCellValues(ctx context.Context, row *listRow, labels map[string]string, columnMap map[string]string) map[string]any {
+func exportCellValues(ctx context.Context, row *entity.Order, labels map[string]string, names map[int64]string, columnMap map[string]string) map[string]any {
 	appointResultName := ""
 	switch row.AppointResult {
 	case 1:
@@ -376,8 +371,8 @@ func exportCellValues(ctx context.Context, row *listRow, labels map[string]strin
 		"expiryDate":        row.ExpiryDate,
 		"primaryTelNo":      row.PrimaryTelNo,
 		"lastComment":       lastComment.Content,
-		"telemarketerName":  row.TelemarketerName,
-		"agentName":         row.AgentName,
+		"telemarketerName":  names[row.TelemarketerId],
+		"agentName":         names[row.AgentId],
 		"appointDesc":       row.AppointDesc,
 		"archiveRemark":     row.ArchiveRemark,
 		"dealtBusinessType": row.DealtBusinessType,

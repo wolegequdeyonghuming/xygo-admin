@@ -13,7 +13,6 @@
     <ElForm label-width="100px">
       <ElFormItem label="上门结果" required>
         <ElRadioGroup v-model="form.result" :disabled="isUpdate">
-          <ElRadio :value="0">暂存</ElRadio>
           <ElRadio :value="1">成交</ElRadio>
           <ElRadio :value="2">未成交</ElRadio>
         </ElRadioGroup>
@@ -144,7 +143,7 @@
 
   function init() {
     const o = props.order
-    form.result = props.mode === 'update' ? o?.visitResult || 1 : 1
+    form.result = o?.visitResult === 2 ? 2 : 1
     form.visitDate = o?.visitDate || undefined
     form.visitFailReason = o?.visitFailReason || ''
     form.dealtBusinessType = o?.dealtBusinessType || ''

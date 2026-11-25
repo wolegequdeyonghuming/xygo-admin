@@ -210,7 +210,7 @@ type ReassignInp struct {
 // AppointInp 预约
 type AppointInp struct {
 	Id          int64       `json:"id" v:"required#订单ID不能为空" dc:"订单ID"`
-	Result      int         `json:"result" v:"in:0,1,2#预约结果不正确" dc:"0暂存 1成功 2失败"`
+	Result      int         `json:"result" v:"in:1,2#预约结果不正确" dc:"1成功 2失败"`
 	AppointTime *gtime.Time `json:"appointTime" dc:"预约上门时间"`
 	AppointDesc string      `json:"appointDesc" dc:"预约情况，失败原因写这里"`
 }
@@ -218,7 +218,7 @@ type AppointInp struct {
 // VisitInp 上门
 type VisitInp struct {
 	Id                int64       `json:"id" v:"required#订单ID不能为空" dc:"订单ID"`
-	Result            int         `json:"result" v:"in:0,1,2#上门结果不正确" dc:"0暂存 1成交 2未成交"`
+	Result            int         `json:"result" v:"in:1,2#上门结果不正确" dc:"1成交 2未成交"`
 	VisitDate         *gtime.Time `json:"visitDate" dc:"上门日期"`
 	VisitFailReason   string      `json:"visitFailReason" dc:"未成交原因"`
 	DealtBusinessType string      `json:"dealtBusinessType" dc:"成交业务"`

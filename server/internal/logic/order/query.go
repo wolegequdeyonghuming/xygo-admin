@@ -15,28 +15,21 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
-
-	"github.com/gogf/gf/v2/os/gfile"
-	"xygo/internal/model/input/form"
 
 	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/net/ghttp"
+	"github.com/gogf/gf/v2/os/gfile"
 
 	of "xygo/internal/consts/orderflow"
 	"xygo/internal/dao"
 	"xygo/internal/model/entity"
+	"xygo/internal/model/input/form"
 	in "xygo/internal/model/input/orderin"
-	"xygo/internal/service"
 )
-
-type listRow struct {
-	entity.Order
-	TelemarketerName string `json:"telemarketer_name"`
-	AgentName        string `json:"agent_name"`
-}
 
 type listFilter struct {
 	Statuses          []int
@@ -57,73 +50,70 @@ type listFilter struct {
 	TelemarketerId    int64
 }
 
-func buildFilter(in *in.ListInp) listFilter {
+func buildFilter(in2 *in.ListInp) listFilter {
 	return listFilter{
-		Statuses:          ParseStatusFilter(in.Statuses),
-		Keyword:           in.Keyword,
-		CustomerName:      in.CustomerName,
-		ContactPhone:      in.ContactPhone,
-		Area:              in.Area,
-		BusinessType:      in.BusinessType,
-		InstallAddress:    in.InstallAddress,
-		ScheduleDateStart: in.ScheduleDateStart,
-		ScheduleDateEnd:   in.ScheduleDateEnd,
-		VisitDateStart:    in.VisitDateStart,
-		VisitDateEnd:      in.VisitDateEnd,
-		CreatedDateStart:  in.CreatedDateStart,
-		CreatedDateEnd:    in.CreatedDateEnd,
-		OnlyMine:          in.OnlyMine,
-		AgentId:           in.AgentId,
-		TelemarketerId:    in.TelemarketerId,
+		Statuses:          ParseStatusFilter(in2.Statuses),
+		Keyword:           in2.Keyword,
+		CustomerName:      in2.CustomerName,
+		ContactPhone:      in2.ContactPhone,
+		Area:              in2.Area,
+		BusinessType:      in2.BusinessType,
+		InstallAddress:    in2.InstallAddress,
+		ScheduleDateStart: in2.ScheduleDateStart,
+		ScheduleDateEnd:   in2.ScheduleDateEnd,
+		VisitDateStart:    in2.VisitDateStart,
+		VisitDateEnd:      in2.VisitDateEnd,
+		CreatedDateStart:  in2.CreatedDateStart,
+		CreatedDateEnd:    in2.CreatedDateEnd,
+		OnlyMine:          in2.OnlyMine,
+		AgentId:           in2.AgentId,
+		TelemarketerId:    in2.TelemarketerId,
 	}
 }
 
 func applyFilter(model *gdb.Model, f listFilter, role string, userId int64) *gdb.Model {
 	if len(f.Statuses) > 0 {
-		model = model.WhereIn("t.order_status", f.Statuses)
+		model = model.WhereIn("order_status", f.Statuses)
 	}
 	if f.Keyword != "" {
 		kw := "%" + f.Keyword + "%"
-		model = model.Where("(t.order_no LIKE ? OR t.customer_name LIKE ? OR t.contact_phone LIKE ?)", kw, kw, kw)
+		model = model.Where("(order_no LIKE ? OR customer_name LIKE ? OR contact_phone LIKE ?)", kw, kw, kw)
 	}
 	if f.CustomerName != "" {
-		model = model.WhereLike("t.customer_name", "%"+f.CustomerName+"%")
+		model = model.WhereLike("customer_name", "%"+f.CustomerName+"%")
 	}
 	if f.ContactPhone != "" {
-		model = model.WhereLike("t.contact_phone", "%"+f.ContactPhone+"%")
+		model = model.WhereLike("contact_phone", "%"+f.ContactPhone+"%")
 	}
 	if f.Area != nil {
-		model = model.Where("t.area", *f.Area)
+		model = model.Where("area", *f.Area)
 	}
 	if f.BusinessType != "" {
-		model = model.WhereLike("t.business_type", "%"+f.BusinessType+"%")
+		model = model.WhereLike("business_type", "%"+f.BusinessType+"%")
 	}
 	if f.InstallAddress != "" {
-		model = model.WhereLike("t.install_address", "%"+f.InstallAddress+"%")
+		model = model.WhereLike("install_address", "%"+f.InstallAddress+"%")
 	}
 	if f.ScheduleDateStart != "" && f.ScheduleDateEnd != "" {
-		model = model.WhereBetween("t.schedule_date", f.ScheduleDateStart, f.ScheduleDateEnd)
+		model = model.WhereBetween("schedule_date", f.ScheduleDateStart, f.ScheduleDateEnd)
 	}
 	if f.VisitDateStart != "" && f.VisitDateEnd != "" {
-		model = model.WhereBetween("t.visit_date", f.VisitDateStart, f.VisitDateEnd)
+		model = model.WhereBetween("visit_date", f.VisitDateStart, f.VisitDateEnd)
 	}
 	if f.CreatedDateStart != "" && f.CreatedDateEnd != "" {
-		start := parseDayStart(f.CreatedDateStart)
-		end := parseDayEnd(f.CreatedDateEnd)
-		model = model.WhereBetween("t.created_at", start, end)
+		model = model.WhereBetween("created_at", parseDayStart(f.CreatedDateStart), parseDayEnd(f.CreatedDateEnd))
 	}
 	if f.AgentId > 0 {
-		model = model.Where("t.agent_id", f.AgentId)
+		model = model.Where("agent_id", f.AgentId)
 	}
 	if f.TelemarketerId > 0 {
-		model = model.Where("t.telemarketer_id", f.TelemarketerId)
+		model = model.Where("telemarketer_id", f.TelemarketerId)
 	}
 	if f.OnlyMine {
-		switch role {
-		case of.RoleDispatcher:
-			model = model.Where("t.dispatcher_id", userId)
-		default:
-			model = model.Where("(t.telemarketer_id = ? OR t.agent_id = ?)", userId, userId)
+		if role == of.RoleDispatcher {
+			model = model.Where("dispatcher_id", userId)
+		} else {
+			model = model.Where("(telemarketer_id = ? OR agent_id = ?)", userId, userId)
 		}
 	}
 	return model
@@ -145,63 +135,49 @@ func parseDayEnd(s string) int64 {
 	return t.Add(24*time.Hour - time.Second).Unix()
 }
 
-// toListItem 实体转列表项
-func toListItem(ctx context.Context, cfg *PermConfig, role string, userId int64, row *listRow, areaLabel map[string]string, appointSet map[int64]bool) in.ListItem {
+// toListItem 实体转列表项，姓名走缓存
+func toListItem(ctx context.Context, cfg *PermConfig, role string, userId int64, o *entity.Order, names map[int64]string, labels map[string]string, dispatcherText string, hasAppoint bool) in.ListItem {
 	item := in.ListItem{
-		Id:                row.Id,
-		OrderNo:           row.OrderNo,
-		OrderStatus:       row.OrderStatus,
-		StatusName:        of.StatusNameMap[row.OrderStatus],
-		CustomerName:      row.CustomerName,
-		ContactPhone:      row.ContactPhone,
-		Area:              row.Area,
-		AreaLabel:         areaLabel[strconv.Itoa(row.Area)],
-		BusinessType:      row.BusinessType,
-		ScheduleDate:      row.ScheduleDate,
-		VisitDate:         row.VisitDate,
-		AppointResult:     row.AppointResult,
-		VisitResult:       row.VisitResult,
-		TelemarketerId:    row.TelemarketerId,
-		TelemarketerName:  row.TelemarketerName,
-		AgentId:           row.AgentId,
-		AgentName:         row.AgentName,
-		HandlerId:         row.HandlerId,
-		UpdatedAt:         row.UpdatedAt,
-		CreatedAt:         row.CreatedAt,
+		Id:               o.Id,
+		OrderNo:          o.OrderNo,
+		OrderStatus:      o.OrderStatus,
+		StatusName:       of.StatusNameMap[o.OrderStatus],
+		CustomerName:     o.CustomerName,
+		ContactPhone:     o.ContactPhone,
+		Area:             o.Area,
+		AreaLabel:        labels[strconv.Itoa(o.Area)],
+		BusinessType:     o.BusinessType,
+		ScheduleDate:     o.ScheduleDate,
+		VisitDate:        o.VisitDate,
+		AppointResult:    o.AppointResult,
+		VisitResult:      o.VisitResult,
+		TelemarketerId:   o.TelemarketerId,
+		TelemarketerName: names[o.TelemarketerId],
+		AgentId:          o.AgentId,
+		AgentName:        names[o.AgentId],
+		HandlerId:        o.HandlerId,
+		UpdatedAt:        o.UpdatedAt,
+		CreatedAt:        o.CreatedAt,
 	}
-	// 当前责任人
-	switch row.OrderStatus {
+	switch o.OrderStatus {
 	case of.StatusPendingDispatch:
-		item.HandlerName = "派单员"
+		item.HandlerName = dispatcherText
 	case of.StatusPendingAppoint, of.StatusPendingVisit:
-		item.HandlerName = row.AgentName
+		item.HandlerName = item.AgentName
 	case of.StatusPendingHandle, of.StatusPendingFollow, of.StatusClosed:
-		item.HandlerName = row.TelemarketerName
+		item.HandlerName = item.TelemarketerName
 	case of.StatusCompleted:
-		item.HandlerName = "—"
+		item.HandlerName = "-"
 	}
-	item.Actions = buildActions(cfg, role, userId, &row.Order, appointSet[row.Id])
+	item.Actions = buildActions(cfg, role, userId, o, hasAppoint)
 	return item
-}
-
-// areaLabelMap 区县字典
-func areaLabelMap(ctx context.Context) map[string]string {
-	result := make(map[string]string)
-	items, err := service.Dict().GetByType(ctx, "area")
-	if err != nil {
-		return result
-	}
-	for _, item := range items {
-		result[item.Value] = item.Label
-	}
-	return result
 }
 
 // List 订单列表
 func (s *sOrder) List(ctx context.Context, req *in.ListInp) (*in.ListModel, error) {
 	role := currentRole(ctx)
 	userId := currentUserId(ctx)
-	cfg, err := LoadPermConfig(ctx)
+	cfg, err := cachedPermConfig(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -209,17 +185,10 @@ func (s *sOrder) List(ctx context.Context, req *in.ListInp) (*in.ListModel, erro
 		return &in.ListModel{List: []in.ListItem{}}, nil
 	}
 
-	model := dao.Order.Ctx(ctx).As("t").
-		LeftJoin(dao.AdminUser.Table()+" tele", "tele.id = t.telemarketer_id").
-		LeftJoin(dao.AdminUser.Table()+" ag", "ag.id = t.agent_id").
-		Where("t.is_deleted", 0)
+	model := dao.Order.Ctx(ctx).Where("is_deleted", 0)
 	model = applyFilter(model, buildFilter(req), role, userId)
 	model = cfg.ApplyScope(model, role, userId)
 
-	count, err := model.Count()
-	if err != nil {
-		return nil, err
-	}
 	page, size := req.Page, req.PageSize
 	if page <= 0 {
 		page = 1
@@ -227,47 +196,59 @@ func (s *sOrder) List(ctx context.Context, req *in.ListInp) (*in.ListModel, erro
 	if size <= 0 {
 		size = 20
 	}
-	var rows []listRow
-	err = model.Fields("t.*, "+
-		"COALESCE(NULLIF(tele.real_name, ''), tele.nickname, '') AS telemarketer_name, "+
-		"COALESCE(NULLIF(ag.real_name, ''), ag.nickname, '') AS agent_name").
-		Page(page, size).OrderDesc("t.id").Scan(&rows)
-	if err != nil {
+	var (
+		count int
+		rows  []entity.Order
+	)
+	wg := sync.WaitGroup{}
+	wg.Add(2)
+	errCh := make(chan error, 2)
+	go func() {
+		defer wg.Done()
+		v, countErr := model.Clone().Count()
+		if countErr != nil {
+			errCh <- countErr
+			return
+		}
+		count = v
+	}()
+	go func() {
+		defer wg.Done()
+		if listErr := model.Page(page, size).OrderDesc("id").Scan(&rows); listErr != nil {
+			errCh <- listErr
+		}
+	}()
+	wg.Wait()
+	select {
+	case err = <-errCh:
 		return nil, err
+	default:
 	}
 
-	labels := areaLabelMap(ctx)
-	appointSet, err := appointOrderSet(ctx, rows)
+	names, err := cachedUserNames(ctx)
 	if err != nil {
 		return nil, err
 	}
+	labels := cachedAreaLabels(ctx)
+	dispatcherText := dispatcherNamesText(ctx)
 	list := make([]in.ListItem, 0, len(rows))
 	for i := range rows {
-		list = append(list, toListItem(ctx, cfg, role, userId, &rows[i], labels, appointSet))
+		list = append(list, toListItem(ctx, cfg, role, userId, &rows[i], names, labels, dispatcherText, rows[i].HasAppoint == 1))
 	}
-	return &in.ListModel{
-		List:    list,
-		PageRes: formPage(req.Page, size, count),
-	}, nil
+	return &in.ListModel{List: list, PageRes: form.PageRes{Page: page, PageSize: size, Total: count}}, nil
 }
 
-func formPage(page, size int, total int) form.PageRes {
-	p := page
-	if p <= 0 {
-		p = 1
-	}
-	return form.PageRes{Page: p, PageSize: size, Total: total}
-}
-
-// appointOrderSet 查询已有预约流水的订单集合，用于判断能否改派
-func appointOrderSet(ctx context.Context, rows []listRow) (map[int64]bool, error) {
+// appointOrderSet 只查待预约的行是否已填过预约
+func appointOrderSet(ctx context.Context, rows []entity.Order) (map[int64]bool, error) {
 	set := make(map[int64]bool)
-	if len(rows) == 0 {
-		return set, nil
-	}
 	ids := make([]int64, 0, len(rows))
 	for _, r := range rows {
-		ids = append(ids, r.Id)
+		if r.OrderStatus == of.StatusPendingAppoint {
+			ids = append(ids, r.Id)
+		}
+	}
+	if len(ids) == 0 {
+		return set, nil
 	}
 	var hits []struct {
 		OrderId int64 `json:"order_id"`
@@ -286,22 +267,19 @@ func appointOrderSet(ctx context.Context, rows []listRow) (map[int64]bool, error
 func (s *sOrder) loadVisibleOrder(ctx context.Context, id int64) (*entity.Order, *PermConfig, string, int64, error) {
 	role := currentRole(ctx)
 	userId := currentUserId(ctx)
-	cfg, err := LoadPermConfig(ctx)
+	cfg, err := cachedPermConfig(ctx)
 	if err != nil {
 		return nil, nil, role, userId, err
 	}
-	order, err := dao.Order.Ctx(ctx).Where("id", id).Where("is_deleted", 0).One()
-	if err != nil || order == nil {
+	var order entity.Order
+	err = dao.Order.Ctx(ctx).Where("id", id).Where("is_deleted", 0).Scan(&order)
+	if err != nil || order.Id == 0 {
 		return nil, nil, role, userId, gerror.New("订单不存在或无权查看")
 	}
-	var entityOrder entity.Order
-	if err := order.Struct(&entityOrder); err != nil {
+	if !cfg.MatchScope(role, userId, order.OrderStatus, order.TelemarketerId, order.AgentId) {
 		return nil, nil, role, userId, gerror.New("订单不存在或无权查看")
 	}
-	if !cfg.MatchScope(role, userId, entityOrder.OrderStatus, entityOrder.TelemarketerId, entityOrder.AgentId) {
-		return nil, nil, role, userId, gerror.New("订单不存在或无权查看")
-	}
-	return &entityOrder, cfg, role, userId, nil
+	return &order, cfg, role, userId, nil
 }
 
 // View 订单详情
@@ -310,20 +288,15 @@ func (s *sOrder) View(ctx context.Context, id int64) (*in.DetailModel, error) {
 	if err != nil {
 		return nil, err
 	}
-	labels := areaLabelMap(ctx)
-
-	var teleName, agentName string
-	teleName = userNameById(ctx, order.TelemarketerId)
-	agentName = userNameById(ctx, order.AgentId)
-
-	appointCount, err := dao.OrderFlow.Ctx(ctx).Where("order_id", order.Id).Where("action", of.ActionAppoint).Count()
+	names, err := cachedUserNames(ctx)
 	if err != nil {
 		return nil, err
 	}
+	labels := cachedAreaLabels(ctx)
+	dispatcherText := dispatcherNamesText(ctx)
 
 	detail := &in.DetailModel{}
-	row := listRow{Order: *order, TelemarketerName: teleName, AgentName: agentName}
-	detail.ListItem = toListItem(ctx, cfg, role, userId, &row, labels, map[int64]bool{order.Id: appointCount > 0})
+	detail.ListItem = toListItem(ctx, cfg, role, userId, order, names, labels, dispatcherText, order.HasAppoint == 1)
 	detail.AvailableTimeDesc = order.AvailableTimeDesc
 	detail.InstallAddress = order.InstallAddress
 	detail.ExpiryDate = order.ExpiryDate
@@ -350,26 +323,8 @@ func (s *sOrder) View(ctx context.Context, id int64) (*in.DetailModel, error) {
 	detail.Remark = order.Remark
 	detail.CreatedBy = order.CreatedBy
 	detail.DispatcherId = order.DispatcherId
-	detail.DispatcherName = userNameById(ctx, order.DispatcherId)
+	detail.DispatcherName = names[order.DispatcherId]
 	return detail, nil
-}
-
-// userNameById 查用户姓名
-func userNameById(ctx context.Context, id int64) string {
-	if id <= 0 {
-		return ""
-	}
-	one, err := dao.AdminUser.Ctx(ctx).Fields("real_name,nickname,username").Where("id", id).One()
-	if err != nil || one == nil {
-		return ""
-	}
-	if v := one["real_name"].String(); v != "" {
-		return v
-	}
-	if v := one["nickname"].String(); v != "" {
-		return v
-	}
-	return one["username"].String()
 }
 
 // FlowList 流程流水
@@ -381,11 +336,12 @@ func (s *sOrder) FlowList(ctx context.Context, orderId int64) (*in.FlowListModel
 	if err := dao.OrderFlow.Ctx(ctx).Where("order_id", orderId).OrderAsc("id").Scan(&rows); err != nil {
 		return nil, err
 	}
+	names, _ := cachedUserNames(ctx)
 	list := make([]in.FlowItem, 0, len(rows))
 	for _, r := range rows {
 		name := r.OperatorName
 		if name == "" {
-			name = userNameById(ctx, r.OperatorId)
+			name = names[r.OperatorId]
 		}
 		list = append(list, in.FlowItem{
 			Id:           r.Id,
@@ -414,12 +370,13 @@ func (s *sOrder) CommentList(ctx context.Context, orderId int64) (*in.CommentLis
 	if err := dao.OrderComment.Ctx(ctx).Where("order_id", orderId).Where("is_deleted", 0).OrderAsc("created_at").Scan(&rows); err != nil {
 		return nil, err
 	}
+	names, _ := cachedUserNames(ctx)
 	list := make([]in.CommentItem, 0, len(rows))
 	for _, r := range rows {
 		list = append(list, in.CommentItem{
 			Id:        r.Id,
 			UserId:    r.UserId,
-			UserName:  userNameById(ctx, r.UserId),
+			UserName:  names[r.UserId],
 			Content:   r.Content,
 			CreatedAt: r.CreatedAt,
 		})
@@ -430,12 +387,12 @@ func (s *sOrder) CommentList(ctx context.Context, orderId int64) (*in.CommentLis
 // CommentAdd 新增评论
 func (s *sOrder) CommentAdd(ctx context.Context, in2 *in.CommentAddInp) error {
 	role := currentRole(ctx)
-	cfg, err := LoadPermConfig(ctx)
+	cfg, err := cachedPermConfig(ctx)
 	if err != nil {
 		return err
 	}
 	if !cfg.CanDo(role, of.PermCommentAdd) {
-		return permDenied("当前角色没有评论权限")
+		return permDenied("当前角色没有填写详细情况的权限")
 	}
 	if _, _, _, _, err := s.loadVisibleOrder(ctx, in2.OrderId); err != nil {
 		return err
@@ -458,16 +415,16 @@ func (s *sOrder) CommentDelete(ctx context.Context, id int64) error {
 	var row entity.OrderComment
 	one, err := dao.OrderComment.Ctx(ctx).Where("id", id).Where("is_deleted", 0).One()
 	if err != nil || one == nil {
-		return gerror.New("评论不存在")
+		return gerror.New("记录不存在")
 	}
 	if err := one.Struct(&row); err != nil {
-		return gerror.New("评论不存在")
+		return gerror.New("记录不存在")
 	}
 	if _, _, _, _, err := s.loadVisibleOrder(ctx, row.OrderId); err != nil {
 		return err
 	}
 	if row.UserId != currentUserId(ctx) && !IsAdminRole(currentRole(ctx)) {
-		return permDenied("只能删除自己的评论")
+		return permDenied("只能删除自己填写的内容")
 	}
 	_, err = dao.OrderComment.Ctx(ctx).Where("id", id).Data(g.Map{"is_deleted": 1, "updated_at": time.Now().Unix()}).Update()
 	return err
@@ -478,22 +435,20 @@ func (s *sOrder) Agents(ctx context.Context) (*in.AgentListModel, error) {
 	return agentList(ctx, true)
 }
 
-// agentList 取收单员，onlyActive=true 只取启用账号
 func agentList(ctx context.Context, onlyActive bool) (*in.AgentListModel, error) {
 	var rows []struct {
 		Id   int64  `json:"id"`
 		Name string `json:"name"`
 	}
-	// 收单员角色
-	model2 := dao.AdminUser.Ctx(ctx).As("u").
+	model := dao.AdminUser.Ctx(ctx).As("u").
 		LeftJoin(dao.AdminUserRole.Table()+" aur", "aur.user_id = u.id").
 		LeftJoin(dao.AdminRole.Table()+" r", "r.id = aur.role_id").
 		Where("r.key", "agent").
 		Where("r.status", 1)
 	if onlyActive {
-		model2 = model2.Where("u.status", 1)
+		model = model.Where("u.status", 1)
 	}
-	err := model2.Fields("u.id, COALESCE(NULLIF(u.real_name, ''), u.nickname, u.username) AS name").OrderAsc("u.id").Scan(&rows)
+	err := model.Fields("u.id, COALESCE(NULLIF(u.real_name, ''), u.nickname, u.username) AS name").OrderAsc("u.id").Scan(&rows)
 	if err != nil {
 		return nil, err
 	}
@@ -504,13 +459,13 @@ func agentList(ctx context.Context, onlyActive bool) (*in.AgentListModel, error)
 	return &in.AgentListModel{List: list}, nil
 }
 
-// Board 派单看板：收单员及其待预约、待上门订单
+// Board 派单看板
 func (s *sOrder) Board(ctx context.Context) (*in.BoardModel, error) {
 	agents, err := agentList(ctx, true)
 	if err != nil {
 		return nil, err
 	}
-	labels := areaLabelMap(ctx)
+	labels := cachedAreaLabels(ctx)
 	result := make([]in.BoardAgent, 0, len(agents.List))
 	if len(agents.List) == 0 {
 		return &in.BoardModel{List: result}, nil
@@ -522,7 +477,6 @@ func (s *sOrder) Board(ctx context.Context) (*in.BoardModel, error) {
 		index[a.Id] = i
 		result = append(result, in.BoardAgent{AgentId: a.Id, AgentName: a.Name, Orders: []in.BoardOrder{}})
 	}
-
 	var rows []entity.Order
 	err = dao.Order.Ctx(ctx).
 		WhereIn("agent_id", ids).
@@ -557,7 +511,7 @@ func (s *sOrder) Board(ctx context.Context) (*in.BoardModel, error) {
 
 // MyPerms 当前用户权限
 func (s *sOrder) MyPerms(ctx context.Context) (*in.MyPermModel, error) {
-	cfg, err := LoadPermConfig(ctx)
+	cfg, err := cachedPermConfig(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -581,8 +535,8 @@ func (s *sOrder) DownloadAttachment(ctx context.Context, r *ghttp.Request, order
 	name := one["name"].String()
 	path := filepath.Join("resource", "public", strings.TrimPrefix(url, "/"))
 	content := gfile.GetBytes(path)
-	if err != nil {
-		return gerror.Wrap(err, "读取附件失败")
+	if len(content) == 0 {
+		return gerror.New("附件不存在")
 	}
 	r.Response.Header().Set("Content-Type", one["mimetype"].String())
 	r.Response.Header().Set("Content-Disposition", "attachment; filename=\""+name+"\"")

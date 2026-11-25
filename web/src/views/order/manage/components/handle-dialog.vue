@@ -18,9 +18,6 @@
           <ElRadio value="reschedule">二次排单</ElRadio>
         </ElRadioGroup>
       </ElFormItem>
-      <ElFormItem :label="form.outcome === 'close' ? '未成交原因' : '原因'" :required="form.outcome === 'close'">
-        <ElInput v-model="form.archiveReason" maxlength="255" />
-      </ElFormItem>
       <ElFormItem label="备注">
         <ElInput v-model="form.archiveRemark" type="textarea" :rows="2" maxlength="255" />
       </ElFormItem>
@@ -98,13 +95,10 @@
 
   async function handleSubmit() {
     if (saving.value) return
-    if (form.outcome === 'close' && !form.archiveReason.trim()) {
-      ElMessage.warning('转未成交需要填写原因')
-      return
-    }
     saving.value = true
     try {
-      await handleOrder({ id: props.order?.id, ...form })
+      const { archiveReason: _ignored, ...rest } = form
+      await handleOrder({ ...rest, id: props.order?.id, archiveReason: '' })
       ElMessage.success('已提交')
       visible.value = false
       emit('submitted')

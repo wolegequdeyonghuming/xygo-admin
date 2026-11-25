@@ -66,6 +66,7 @@ type OrderColumns struct {
 	UpdatedAt         string // 更新时间
 	IsDeleted         string // 是否删除
 	Remark            string // 备注
+	HasAppoint        string // 是否已填预约
 }
 
 // orderColumns holds the columns for the table xy_order.
@@ -115,6 +116,7 @@ var orderColumns = OrderColumns{
 	UpdatedAt:         "updated_at",
 	IsDeleted:         "is_deleted",
 	Remark:            "remark",
+	HasAppoint:        "has_appoint",
 }
 
 // NewOrderDao creates and returns a new DAO object for table data access.

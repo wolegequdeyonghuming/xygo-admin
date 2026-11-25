@@ -13,7 +13,6 @@
     <ElForm label-width="100px">
       <ElFormItem label="预约结果" required>
         <ElRadioGroup v-model="form.result">
-          <ElRadio :value="0">暂存</ElRadio>
           <ElRadio :value="1">成功</ElRadio>
           <ElRadio :value="2">失败</ElRadio>
         </ElRadioGroup>
@@ -42,10 +41,10 @@
   const emit = defineEmits<{ submitted: [] }>()
 
   const saving = ref(false)
-  const form = reactive({ result: 0, appointTime: '' as string | undefined, appointDesc: '' })
+  const form = reactive({ result: 1, appointTime: '' as string | undefined, appointDesc: '' })
 
   function init() {
-    form.result = props.order?.appointResult || 0
+    form.result = props.order?.appointResult === 2 ? 2 : 1
     form.appointTime = props.order?.appointTime || undefined
     form.appointDesc = props.order?.appointDesc || ''
   }

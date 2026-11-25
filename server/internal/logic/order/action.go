@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gogf/gf/v2/database/gdb"
@@ -167,7 +168,7 @@ func (s *sOrder) transit(ctx context.Context, req *transitReq) error {
 	userId := currentUserId(ctx)
 	userName := currentUserName(ctx)
 
-	cfg, err := LoadPermConfig(ctx)
+	cfg, err := cachedPermConfig(ctx)
 	if err != nil {
 		return err
 	}
@@ -258,7 +259,7 @@ func (s *sOrder) transit(ctx context.Context, req *transitReq) error {
 		}
 	}
 	if updated != nil {
-		notifyAction(ctx, req.Action, updated, fromStatus, toStatus, req.Remark)
+		go notifyAction(context.Background(), req.Action, updated, fromStatus, toStatus, req.Remark)
 	}
 	return nil
 }
@@ -285,7 +286,7 @@ func (s *sOrder) RecordSave(ctx context.Context, in *orderin.RecordSaveInp) (int
 	role := currentRole(ctx)
 	userId := currentUserId(ctx)
 
-	cfg, err := LoadPermConfig(ctx)
+	cfg, err := cachedPermConfig(ctx)
 	if err != nil {
 		return 0, err
 	}
@@ -399,6 +400,9 @@ func (s *sOrder) Reassign(ctx context.Context, in *orderin.ReassignInp) error {
 
 // Appoint 预约：0 暂存，1 成功，2 失败
 func (s *sOrder) Appoint(ctx context.Context, in *orderin.AppointInp) error {
+	if in.Result != 1 && in.Result != 2 {
+		return gerror.New("请选择预约结果")
+	}
 	if in.Result == 1 && in.AppointTime == nil {
 		return gerror.New("预约成功需要填写预约上门时间")
 	}
@@ -409,6 +413,7 @@ func (s *sOrder) Appoint(ctx context.Context, in *orderin.AppointInp) error {
 		"appoint_result": in.Result,
 		"appoint_time":   in.AppointTime,
 		"appoint_desc":   in.AppointDesc,
+		"has_appoint":    1,
 	}
 	return s.transit(ctx, &transitReq{
 		OrderId: in.Id,
@@ -421,6 +426,9 @@ func (s *sOrder) Appoint(ctx context.Context, in *orderin.AppointInp) error {
 
 // Visit 上门：0 暂存，1 成交，2 未成交
 func (s *sOrder) Visit(ctx context.Context, in *orderin.VisitInp) error {
+	if in.Result != 1 && in.Result != 2 {
+		return gerror.New("请选择上门结果")
+	}
 	if in.Result == 2 && strings.TrimSpace(in.VisitFailReason) == "" {
 		return gerror.New("上门未成交需要填写原因")
 	}
@@ -472,9 +480,6 @@ func (s *sOrder) Handle(ctx context.Context, in *orderin.HandleInp) error {
 	switch in.Outcome {
 	case "close":
 		action = of.ActionHandleClose
-		if strings.TrimSpace(in.ArchiveReason) == "" {
-			return gerror.New("转为未成交需要填写原因")
-		}
 	case "follow":
 		action = of.ActionHandleFollow
 	case "reschedule":
@@ -534,7 +539,7 @@ func (s *sOrder) Reopen(ctx context.Context, in *orderin.SimpleIdInp) error {
 func (s *sOrder) ArchiveChange(ctx context.Context, in *orderin.ArchiveChangeInp) error {
 	role := currentRole(ctx)
 	userId := currentUserId(ctx)
-	cfg, err := LoadPermConfig(ctx)
+	cfg, err := cachedPermConfig(ctx)
 	if err != nil {
 		return err
 	}
@@ -578,7 +583,7 @@ func (s *sOrder) ArchiveChange(ctx context.Context, in *orderin.ArchiveChangeInp
 func (s *sOrder) Delete(ctx context.Context, in *orderin.SimpleIdInp) error {
 	role := currentRole(ctx)
 	userId := currentUserId(ctx)
-	cfg, err := LoadPermConfig(ctx)
+	cfg, err := cachedPermConfig(ctx)
 	if err != nil {
 		return err
 	}
@@ -618,7 +623,7 @@ func (s *sOrder) Delete(ctx context.Context, in *orderin.SimpleIdInp) error {
 func (s *sOrder) AdminSave(ctx context.Context, in *orderin.AdminSaveInp) error {
 	role := currentRole(ctx)
 	userId := currentUserId(ctx)
-	cfg, err := LoadPermConfig(ctx)
+	cfg, err := cachedPermConfig(ctx)
 	if err != nil {
 		return err
 	}
@@ -703,27 +708,35 @@ func (s *sOrder) AdminSave(ctx context.Context, in *orderin.AdminSaveInp) error 
 	})
 }
 
-// genOrderNo 生成当日订单编号：yyyyMMdd + 4 位序号
+// genOrderNo 生成当日订单编号：yyyyMMdd + 4 位序号，序号在进程内自增，跨天从库里续上
 func genOrderNo(ctx context.Context) (string, error) {
+	orderNoMu.Lock()
+	defer orderNoMu.Unlock()
+
 	date := time.Now().Format("20060102")
-	one, err := g.DB().GetOne(ctx, "SELECT MAX(order_no) AS no FROM "+dao.Order.Table()+" WHERE order_no LIKE ?", date+"%")
-	if err != nil {
-		return "", err
-	}
-	lastNo := ""
-	if one != nil {
-		lastNo = one["no"].String()
-	}
-	seq := 1
-	if len(lastNo) == len(date)+4 {
-		if v, convErr := strconv.Atoi(lastNo[len(date):]); convErr == nil {
-			seq = v + 1
+	if orderNoDate != date {
+		one, err := g.DB().GetOne(ctx, "SELECT MAX(order_no) AS no FROM "+dao.Order.Table()+" WHERE order_no LIKE ?", date+"%")
+		if err != nil {
+			return "", err
 		}
+		lastNo := ""
+		if one != nil {
+			lastNo = one["no"].String()
+		}
+		seq := 0
+		if len(lastNo) == len(date)+4 {
+			if v, convErr := strconv.Atoi(lastNo[len(date):]); convErr == nil {
+				seq = v
+			}
+		}
+		orderNoDate = date
+		orderNoSeq = seq
 	}
-	if seq > 9999 {
+	orderNoSeq++
+	if orderNoSeq > 9999 {
 		return "", gerror.New("当日订单编号序号已用尽")
 	}
-	return fmt.Sprintf("%s%04d", date, seq), nil
+	return fmt.Sprintf("%s%04d", orderNoDate, orderNoSeq), nil
 }
 
 // isDuplicateEntry 判断唯一索引冲突
@@ -735,6 +748,10 @@ func isDuplicateEntry(err error) bool {
 }
 
 var (
+	orderNoMu   sync.Mutex
+	orderNoDate string
+	orderNoSeq  int
+
 	_ = gconv.Int
 	_ = errors.New
 	_ = consts.RoleAdmin

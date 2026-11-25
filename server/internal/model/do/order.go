@@ -57,4 +57,5 @@ type Order struct {
 	UpdatedAt         any         // 更新时间
 	IsDeleted         any         // 是否删除
 	Remark            any         // 备注
+	HasAppoint        any         // 是否已填预约
 }

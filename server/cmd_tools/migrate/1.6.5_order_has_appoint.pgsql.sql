@@ -1,0 +1,1 @@
+ALTER TABLE xy_order ADD COLUMN IF NOT EXISTS has_appoint smallint NOT NULL DEFAULT 0;
