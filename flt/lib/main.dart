@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app/router.dart';
 import 'app/theme.dart';
 import 'core/config/app_config.dart';
+import 'core/perms/permission_controller.dart';
 import 'core/http/api_client.dart';
 import 'core/storage/token_store.dart';
 
@@ -16,8 +17,22 @@ Future<void> main() async {
   runApp(const ProviderScope(child: XygoApp()));
 }
 
-class XygoApp extends StatelessWidget {
+class XygoApp extends ConsumerStatefulWidget {
   const XygoApp({super.key});
+
+  @override
+  ConsumerState<XygoApp> createState() => _XygoAppState();
+}
+
+class _XygoAppState extends ConsumerState<XygoApp> {
+  @override
+  void initState() {
+    super.initState();
+    // 已登录直接进首页时也要拉权限，否则按钮和统计都显示不出来
+    if (!TokenStore.isExpired) {
+      Future.microtask(() => ref.read(permissionProvider.notifier).load());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
