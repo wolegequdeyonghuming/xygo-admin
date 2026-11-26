@@ -32,6 +32,12 @@ class _XygoAppState extends ConsumerState<XygoApp> {
     if (!TokenStore.isExpired) {
       Future.microtask(() => ref.read(permissionProvider.notifier).load());
     }
+    // 登录失效统一处理：清状态、回登录页、给提示
+    onUnauthorized = (message) {
+      ref.read(permissionProvider.notifier).reset();
+      rootScaffoldMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(message)));
+      router.go(Routes.login);
+    };
   }
 
   @override
@@ -41,6 +47,7 @@ class _XygoAppState extends ConsumerState<XygoApp> {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       routerConfig: router,
+      scaffoldMessengerKey: rootScaffoldMessengerKey,
       locale: const Locale('zh', 'CN'),
       supportedLocales: const [Locale('zh', 'CN')],
       localizationsDelegates: const [

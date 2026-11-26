@@ -24,7 +24,10 @@ class OrderPagedList extends ConsumerStatefulWidget {
     this.createdDateEnd,
     this.visitDateStart,
     this.visitDateEnd,
+    this.lastActionStart,
+    this.lastActionEnd,
     this.hasAgent = false,
+    this.onRefreshed,
     this.emptyText = '暂无订单',
   });
 
@@ -39,7 +42,10 @@ class OrderPagedList extends ConsumerStatefulWidget {
   final String? createdDateEnd;
   final String? visitDateStart;
   final String? visitDateEnd;
+  final String? lastActionStart;
+  final String? lastActionEnd;
   final bool hasAgent;
+  final VoidCallback? onRefreshed;
   final String emptyText;
 
   @override
@@ -76,6 +82,8 @@ class OrderPagedListState extends ConsumerState<OrderPagedList> {
         oldWidget.createdDateEnd != widget.createdDateEnd ||
         oldWidget.visitDateStart != widget.visitDateStart ||
         oldWidget.visitDateEnd != widget.visitDateEnd ||
+        oldWidget.lastActionStart != widget.lastActionStart ||
+        oldWidget.lastActionEnd != widget.lastActionEnd ||
         oldWidget.hasAgent != widget.hasAgent;
     if (changed) _reload();
   }
@@ -95,6 +103,7 @@ class OrderPagedListState extends ConsumerState<OrderPagedList> {
   }
 
   Future<void> _reload() async {
+    widget.onRefreshed?.call();
     setState(() {
       _loading = true;
       _error = null;
@@ -114,6 +123,8 @@ class OrderPagedListState extends ConsumerState<OrderPagedList> {
         createdDateEnd: widget.createdDateEnd,
         visitDateStart: widget.visitDateStart,
         visitDateEnd: widget.visitDateEnd,
+        lastActionStart: widget.lastActionStart,
+        lastActionEnd: widget.lastActionEnd,
       );
       if (!mounted) return;
       setState(() {
@@ -156,6 +167,8 @@ class OrderPagedListState extends ConsumerState<OrderPagedList> {
         createdDateEnd: widget.createdDateEnd,
         visitDateStart: widget.visitDateStart,
         visitDateEnd: widget.visitDateEnd,
+        lastActionStart: widget.lastActionStart,
+        lastActionEnd: widget.lastActionEnd,
       );
       if (!mounted) return;
       setState(() {

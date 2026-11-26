@@ -22,7 +22,7 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: text),
+        titleTextStyle: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: text),
       ),
       cardTheme: CardThemeData(
         color: card,
@@ -44,7 +44,7 @@ class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: primary,
           foregroundColor: Colors.white,
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           minimumSize: const Size(0, 46),
         ),
@@ -52,7 +52,7 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: Colors.white,
         selectedColor: primary.withValues(alpha: 0.1),
-        labelStyle: const TextStyle(fontSize: 13, color: subText),
+        labelStyle: const TextStyle(fontSize: 12, color: subText),
         side: const BorderSide(color: line),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

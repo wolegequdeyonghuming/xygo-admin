@@ -41,7 +41,7 @@ class OrderCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       item.orderNo,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppTheme.text, letterSpacing: 0.2),
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppTheme.text, letterSpacing: 0.2),
                     ),
                   ),
                   StatusTag(status: item.orderStatus, text: item.statusName),
@@ -55,7 +55,7 @@ class OrderCard extends StatelessWidget {
                       item.customerName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppTheme.text),
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.text),
                     ),
                   ),
                   InkWell(
@@ -72,7 +72,7 @@ class OrderCard extends StatelessWidget {
                         children: [
                           const Icon(Icons.phone_outlined, size: 15, color: AppTheme.primary),
                           const SizedBox(width: 4),
-                          Text(item.contactPhone, style: const TextStyle(fontSize: 13, color: AppTheme.primary)),
+                          Text(item.contactPhone, style: const TextStyle(fontSize: 12, color: AppTheme.primary)),
                         ],
                       ),
                     ),
@@ -81,7 +81,7 @@ class OrderCard extends StatelessWidget {
               ),
               if (meta.isNotEmpty) ...[
                 const SizedBox(height: 6),
-                Text(meta, style: const TextStyle(fontSize: 12.5, color: AppTheme.subText)),
+                Text(meta, style: const TextStyle(fontSize: 12, color: AppTheme.subText)),
               ],
               const SizedBox(height: 10),
               Row(
@@ -100,7 +100,7 @@ class OrderCard extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         backgroundColor: AppTheme.primary.withValues(alpha: 0.1),
                         foregroundColor: AppTheme.primary,
-                        textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                       ),
                       child: Text(primary.first.label),
                     ),

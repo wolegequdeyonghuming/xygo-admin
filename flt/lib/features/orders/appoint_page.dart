@@ -77,7 +77,7 @@ class _AppointPageState extends State<AppointPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('预约结果', style: TextStyle(fontSize: 13, color: Color(0xFF9096A0))),
+          const Text('预约结果', style: TextStyle(fontSize: 12, color: Color(0xFF9096A0))),
           const SizedBox(height: 8),
           SegmentedButton<int>(
             segments: const [

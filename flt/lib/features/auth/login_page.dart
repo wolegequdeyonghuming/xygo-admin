@@ -103,8 +103,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                       : const Text('登录'),
                 ),
-                const SizedBox(height: 28),
-                const Text('企业内部使用，账号由管理员分配', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Color(0xFFAEB4BF))),
               ],
             ),
           ),

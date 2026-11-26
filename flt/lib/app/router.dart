@@ -20,7 +20,11 @@ class Routes {
   static const profile = '/profile';
 }
 
+final rootNavigatorKey = GlobalKey<NavigatorState>();
+final rootScaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
+
 final router = GoRouter(
+  navigatorKey: rootNavigatorKey,
   initialLocation: Routes.home,
   redirect: (context, state) {
     final loggedIn = !TokenStore.isExpired;

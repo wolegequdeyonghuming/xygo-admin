@@ -19,13 +19,24 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _StatFilter {
-  const _StatFilter({this.statuses = const [], this.createdStart, this.createdEnd, this.visitStart, this.visitEnd, this.hasAgent = false});
+  const _StatFilter({
+    this.statuses = const [],
+    this.createdStart,
+    this.createdEnd,
+    this.visitStart,
+    this.visitEnd,
+    this.lastActionStart,
+    this.lastActionEnd,
+    this.hasAgent = false,
+  });
 
   final List<int> statuses;
   final String? createdStart;
   final String? createdEnd;
   final String? visitStart;
   final String? visitEnd;
+  final String? lastActionStart;
+  final String? lastActionEnd;
   final bool hasAgent;
 }
 
@@ -35,7 +46,6 @@ class _HomePageState extends ConsumerState<HomePage> {
   _StatFilter _filter = const _StatFilter();
   bool _loading = true;
 
-  static const _hidden = [50, 60];
   static const _defaultStatuses = [10, 20, 30, 40, 90];
 
   @override
@@ -76,7 +86,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     if (isAgent) {
       return [
         (label: '今日上门', value: _stats.value('todayVisit'), filter: _StatFilter(visitStart: today, visitEnd: today), icon: Icons.today_outlined, warn: false),
-        (label: '今日完成', value: _stats.value('todayCompleted'), filter: const _StatFilter(statuses: [90]), icon: Icons.check_circle_outline, warn: false),
+        (label: '今日完成', value: _stats.value('todayCompleted'), filter: _StatFilter(statuses: [90], lastActionStart: today, lastActionEnd: today), icon: Icons.check_circle_outline, warn: false),
         (label: '待预约', value: _stats.value('pendingAppoint'), filter: const _StatFilter(statuses: [20]), icon: Icons.event_available_outlined, warn: true),
         (label: '待上门', value: _stats.value('pendingVisit'), filter: const _StatFilter(statuses: [30]), icon: Icons.directions_walk_outlined, warn: true),
         (label: '已完成', value: _stats.value('completed'), filter: const _StatFilter(statuses: [90]), icon: Icons.verified_outlined, warn: false),
@@ -98,14 +108,50 @@ class _HomePageState extends ConsumerState<HomePage> {
     return const [];
   }
 
+  /// 五个统计按 2 + 3 排：前两个大卡，后三个小卡
+  Widget _statsGrid(List<({String label, int value, _StatFilter filter, IconData icon, bool warn})> cards) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = 10.0;
+        Widget card(int i, double width) {
+          final c = cards[i];
+          return SizedBox(
+            width: width,
+            child: StatCard(
+              label: c.label,
+              value: c.value,
+              selected: _selected == i,
+              icon: c.icon,
+              warning: c.warn,
+              onTap: () => _select(i, c.filter),
+            ),
+          );
+        }
+
+        if (cards.length == 5) {
+          final half = (constraints.maxWidth - gap) / 2;
+          final third = (constraints.maxWidth - gap * 2) / 3;
+          return Column(
+            children: [
+              Row(children: [card(0, half), const SizedBox(width: gap), card(1, half)]),
+              const SizedBox(height: gap),
+              Row(children: [card(2, third), const SizedBox(width: gap), card(3, third), const SizedBox(width: gap), card(4, third)]),
+            ],
+          );
+        }
+        final width = (constraints.maxWidth - gap * (cards.length - 1)) / cards.length;
+        return Row(children: List.generate(cards.length, (i) => card(i, width)));
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final permState = ref.watch(permissionProvider);
     final perm = permState.maybeWhen(data: (p) => p, orElse: () => MyPerm(const {}));
     final cards = _cards(perm);
     final showRecord = perm.has('record');
-
-    final statuses = _filter.statuses.isEmpty ? _defaultStatuses : _filter.statuses.where((s) => !_hidden.contains(s)).toList();
+    final statuses = _filter.statuses.isEmpty ? _defaultStatuses : _filter.statuses;
 
     return Scaffold(
       appBar: AppBar(
@@ -117,34 +163,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           if (_loading)
             const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
           else if (cards.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  const gap = 10.0;
-                  final columns = cards.length >= 4 ? 2 : cards.length;
-                  final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
-                  return Wrap(
-                    spacing: gap,
-                    runSpacing: gap,
-                    children: List.generate(cards.length, (i) {
-                      final c = cards[i];
-                      return SizedBox(
-                        width: width,
-                        child: StatCard(
-                          label: c.label,
-                          value: c.value,
-                          selected: _selected == i,
-                          icon: c.icon,
-                          warning: c.warn,
-                          onTap: () => _select(i, c.filter),
-                        ),
-                      );
-                    }),
-                  );
-                },
-              ),
-            ),
+            Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 4), child: _statsGrid(cards)),
           Expanded(
             child: OrderPagedList(
               statuses: statuses,
@@ -152,7 +171,10 @@ class _HomePageState extends ConsumerState<HomePage> {
               createdDateEnd: _filter.createdEnd,
               visitDateStart: _filter.visitStart,
               visitDateEnd: _filter.visitEnd,
+              lastActionStart: _filter.lastActionStart,
+              lastActionEnd: _filter.lastActionEnd,
               hasAgent: _filter.hasAgent,
+              onRefreshed: _loadStats,
               emptyText: _selected == null ? '暂无订单' : '该分类暂无订单',
             ),
           ),
@@ -163,10 +185,10 @@ class _HomePageState extends ConsumerState<HomePage> {
                 padding: const EdgeInsets.fromLTRB(0, 8, 0, 12),
                 child: SizedBox(
                   width: MediaQuery.sizeOf(context).width * 0.8,
-                  height: 50,
+                  height: 48,
                   child: FilledButton.icon(
                     onPressed: () => context.push('/order/new').then((_) => _loadStats()),
-                    icon: const Icon(Icons.add_circle_outline, size: 20),
+                    icon: const Icon(Icons.add_circle_outline, size: 18),
                     label: const Text('录单'),
                   ),
                 ),

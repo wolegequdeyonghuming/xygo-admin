@@ -23,6 +23,7 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
   DateTimeRange? _scheduleRange;
   final _orderNo = TextEditingController();
   String _orderNoValue = '';
+  List<int> _statusFilter = const [];
 
   @override
   void dispose() {
@@ -34,22 +35,34 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
   List<({String label, List<int> statuses})> _tabs(MyPerm perm) {
     if (perm.has('record') && !perm.isAdmin) {
       return const [
-        (label: '订单', statuses: []),
+        (label: '全部', statuses: []),
         (label: '待跟进', statuses: [50]),
         (label: '未成交', statuses: [60]),
       ];
     }
     if (perm.has('dispatch') && !perm.has('appoint') && !perm.isAdmin) {
-      return const [(label: '订单', statuses: [])];
+      return const [
+        (label: '全部', statuses: []),
+        (label: '待派单', statuses: [10]),
+      ];
     }
     return const [
+      (label: '全部', statuses: []),
       (label: '待预约', statuses: [20]),
       (label: '待上门', statuses: [30]),
       (label: '已完成', statuses: [90]),
     ];
   }
 
-  Future<void> _openFilter() async {
+  /// 筛选可选状态，按角色给
+  List<int> _filterableStatuses(MyPerm perm) {
+    if (perm.isAdmin) return const [10, 20, 30, 40, 50, 60, 90];
+    if (perm.has('record')) return const [10, 20, 30, 40, 50, 60, 90];
+    if (perm.has('dispatch')) return const [10, 20, 30, 40, 50, 60, 90];
+    return const [20, 30, 90];
+  }
+
+  Future<void> _openFilter(MyPerm perm) async {
     final applied = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -59,11 +72,14 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
       builder: (context) => _FilterSheet(
         orderNo: _orderNoValue,
         range: _scheduleRange,
-        onApply: (orderNo, range) {
+        statuses: _statusFilter,
+        statusOptions: _filterableStatuses(perm),
+        onApply: (orderNo, range, statuses) {
           setState(() {
             _orderNoValue = orderNo;
             _orderNo.text = orderNo;
             _scheduleRange = range;
+            _statusFilter = statuses;
           });
           Navigator.pop(context, true);
         },
@@ -77,7 +93,11 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
     final permState = ref.watch(permissionProvider);
     final perm = permState.maybeWhen(data: (p) => p, orElse: () => MyPerm(const {}));
     final tabs = _tabs(perm);
-    final statuses = tabs.isEmpty ? const <int>[] : tabs[_tab.clamp(0, tabs.length - 1)].statuses;
+    final statuses = _statusFilter.isNotEmpty
+        ? _statusFilter
+        : tabs.isEmpty
+            ? const <int>[]
+            : tabs[_tab.clamp(0, tabs.length - 1)].statuses;
 
     return Scaffold(
       appBar: AppBar(
@@ -113,7 +133,7 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
                   borderRadius: BorderRadius.circular(12),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(12),
-                    onTap: _openFilter,
+                    onTap: () => _openFilter(perm),
                     child: Container(
                       height: 46,
                       width: 46,
@@ -154,7 +174,7 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
                     selected: active,
                     showCheckmark: false,
                     labelStyle: TextStyle(
-                      fontSize: 13,
+                      fontSize: 12,
                       fontWeight: active ? FontWeight.w600 : FontWeight.w400,
                       color: active ? AppTheme.primary : AppTheme.subText,
                     ),
@@ -174,6 +194,8 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
                       '${DateFormat('MM-dd').format(_scheduleRange!.start)} ~ ${DateFormat('MM-dd').format(_scheduleRange!.end)}',
                       () => setState(() => _scheduleRange = null),
                     ),
+                  if (_statusFilter.isNotEmpty)
+                    _tag('状态 ${_statusFilter.length} 项', () => setState(() => _statusFilter = const [])),
                 ],
               ),
             ),
@@ -191,7 +213,7 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
     );
   }
 
-  bool get _hasFilter => _orderNoValue.isNotEmpty || _scheduleRange != null;
+  bool get _hasFilter => _orderNoValue.isNotEmpty || _scheduleRange != null || _statusFilter.isNotEmpty;
 
   Widget _tag(String text, VoidCallback onRemove) {
     return Padding(
@@ -211,11 +233,13 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
 
 /// 筛选抽屉
 class _FilterSheet extends StatefulWidget {
-  const _FilterSheet({required this.orderNo, required this.range, required this.onApply});
+  const _FilterSheet({required this.orderNo, required this.range, required this.statuses, required this.statusOptions, required this.onApply});
 
   final String orderNo;
   final DateTimeRange? range;
-  final void Function(String orderNo, DateTimeRange? range) onApply;
+  final List<int> statuses;
+  final List<int> statusOptions;
+  final void Function(String orderNo, DateTimeRange? range, List<int> statuses) onApply;
 
   @override
   State<_FilterSheet> createState() => _FilterSheetState();
@@ -224,12 +248,24 @@ class _FilterSheet extends StatefulWidget {
 class _FilterSheetState extends State<_FilterSheet> {
   late final _orderNo = TextEditingController(text: widget.orderNo);
   DateTimeRange? _range;
+  late List<int> _statuses = [...widget.statuses];
 
   @override
   void initState() {
     super.initState();
     _range = widget.range;
   }
+
+  String _statusName(int s) => switch (s) {
+        10 => '待派单',
+        20 => '待预约',
+        30 => '待上门',
+        40 => '待话务处理',
+        50 => '待跟进',
+        60 => '未成交',
+        90 => '已完成',
+        _ => '$s',
+      };
 
   @override
   void dispose() {
@@ -260,7 +296,7 @@ class _FilterSheetState extends State<_FilterSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('筛选', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              const Text('筛选', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               const SizedBox(height: 16),
               TextField(controller: _orderNo, decoration: const InputDecoration(labelText: '订单编号')),
               const SizedBox(height: 12),
@@ -275,6 +311,30 @@ class _FilterSheetState extends State<_FilterSheet> {
                   ),
                 ),
               ),
+              const SizedBox(height: 16),
+              const Text('状态', style: TextStyle(fontSize: 12, color: AppTheme.subText)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: widget.statusOptions.map((s) {
+                  final active = _statuses.contains(s);
+                  return FilterChip(
+                    label: Text(_statusName(s)),
+                    selected: active,
+                    showCheckmark: false,
+                    onSelected: (v) {
+                      setState(() {
+                        if (v) {
+                          _statuses.add(s);
+                        } else {
+                          _statuses.remove(s);
+                        }
+                      });
+                    },
+                  );
+                }).toList(),
+              ),
               const SizedBox(height: 20),
               Row(
                 children: [
@@ -282,7 +342,10 @@ class _FilterSheetState extends State<_FilterSheet> {
                     child: OutlinedButton(
                       onPressed: () {
                         _orderNo.clear();
-                        setState(() => _range = null);
+                        setState(() {
+                          _range = null;
+                          _statuses = [];
+                        });
                       },
                       style: OutlinedButton.styleFrom(minimumSize: const Size(0, 46)),
                       child: const Text('重置'),
@@ -291,7 +354,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: FilledButton(
-                      onPressed: () => widget.onApply(_orderNo.text.trim(), _range),
+                      onPressed: () => widget.onApply(_orderNo.text.trim(), _range, _statuses),
                       child: const Text('应用'),
                     ),
                   ),

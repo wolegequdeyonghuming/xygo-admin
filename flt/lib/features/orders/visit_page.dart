@@ -70,7 +70,7 @@ class _VisitPageState extends State<VisitPage> {
         padding: const EdgeInsets.all(16),
         children: [
           if (!widget.update) ...[
-            const Text('上门结果', style: TextStyle(fontSize: 13, color: Color(0xFF9096A0))),
+            const Text('上门结果', style: TextStyle(fontSize: 12, color: Color(0xFF9096A0))),
             const SizedBox(height: 8),
             SegmentedButton<int>(
               segments: const [

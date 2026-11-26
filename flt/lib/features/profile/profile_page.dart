@@ -56,9 +56,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                      Text(name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 4),
-                      Text('${user['username'] ?? ''}', style: const TextStyle(fontSize: 12.5, color: AppTheme.subText)),
+                      Text('${user['username'] ?? ''}', style: const TextStyle(fontSize: 12, color: AppTheme.subText)),
                     ],
                   ),
                 ),
@@ -112,7 +112,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     return ListTile(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       leading: Icon(icon, size: 21, color: AppTheme.text),
-      title: Text(title, style: const TextStyle(fontSize: 14.5)),
+      title: Text(title, style: const TextStyle(fontSize: 14)),
       subtitle: subtitle == null ? null : Text(subtitle, style: const TextStyle(fontSize: 12, color: AppTheme.subText)),
       trailing: const Icon(Icons.chevron_right, size: 20, color: Color(0xFFC4CAD4)),
       onTap: onTap,

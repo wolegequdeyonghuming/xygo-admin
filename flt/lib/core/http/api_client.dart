@@ -3,6 +3,9 @@ import 'package:dio/dio.dart';
 import '../storage/token_store.dart';
 import 'api_exception.dart';
 
+/// 登录失效回调，由 App 层设置：清 token、跳登录、提示
+void Function(String message)? onUnauthorized;
+
 /// 全局网络客户端。
 /// 统一带 token、统一解包 code/message/data、统一处理 401。
 class ApiClient {
@@ -27,6 +30,8 @@ class ApiClient {
         },
         onError: (error, handler) {
           if (error.response?.statusCode == 401) {
+            TokenStore.clear();
+            onUnauthorized?.call('登录已过期，请重新登录');
             handler.reject(DioException(
               requestOptions: error.requestOptions,
               error: UnauthorizedException(),
@@ -67,6 +72,8 @@ class ApiClient {
       final message = (body['message'] ?? '请求失败').toString();
       if (code == 401 || code == 62) {
         // 401 或后端未登录码
+        TokenStore.clear();
+        onUnauthorized?.call(message);
         throw UnauthorizedException(message);
       }
       throw ApiException(message, code: code is int ? code : -1);

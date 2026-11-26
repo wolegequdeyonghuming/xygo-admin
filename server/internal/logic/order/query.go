@@ -90,6 +90,8 @@ type listFilter struct {
 	TelemarketerId    int64
 	OrderNo           string
 	HasAgent          bool
+	LastActionStart   string
+	LastActionEnd     string
 }
 
 func buildFilter(in2 *in.ListInp) listFilter {
@@ -110,6 +112,8 @@ func buildFilter(in2 *in.ListInp) listFilter {
 		OrderNo:           in2.OrderNo,
 		OnlyMine:          in2.OnlyMine,
 		HasAgent:          in2.HasAgent,
+		LastActionStart:   in2.LastActionStart,
+		LastActionEnd:     in2.LastActionEnd,
 		AgentId:           in2.AgentId,
 		TelemarketerId:    in2.TelemarketerId,
 	}
@@ -155,6 +159,9 @@ func applyFilter(model *gdb.Model, f listFilter, role string, userId int64) *gdb
 	}
 	if f.TelemarketerId > 0 {
 		model = model.Where("t.telemarketer_id", f.TelemarketerId)
+	}
+	if f.LastActionStart != "" && f.LastActionEnd != "" {
+		model = model.WhereBetween("t.last_action_at", parseDayStart(f.LastActionStart), parseDayEnd(f.LastActionEnd))
 	}
 	if f.HasAgent {
 		model = model.Where("t.agent_id > 0")

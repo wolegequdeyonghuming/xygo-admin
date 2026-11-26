@@ -36,6 +36,8 @@ class OrderApi {
     String? createdDateEnd,
     String? visitDateStart,
     String? visitDateEnd,
+    String? lastActionStart,
+    String? lastActionEnd,
     bool hasAgent = false,
   }) async {
     return _client.get<PageResult<OrderListItem>>(
@@ -53,6 +55,8 @@ class OrderApi {
         if (createdDateEnd != null) 'createdDateEnd': createdDateEnd,
         if (visitDateStart != null) 'visitDateStart': visitDateStart,
         if (visitDateEnd != null) 'visitDateEnd': visitDateEnd,
+        if (lastActionStart != null) 'lastActionStart': lastActionStart,
+        if (lastActionEnd != null) 'lastActionEnd': lastActionEnd,
       },
       parser: (data) => PageResult.fromJson(
         (data as Map?)?.cast<String, dynamic>() ?? const {},

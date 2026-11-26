@@ -245,7 +245,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> with SingleTi
           Row(
             children: [
               Expanded(
-                child: Text(item.orderNo, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 0.3)),
+                child: Text(item.orderNo, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 0.3)),
               ),
               StatusTag(status: item.orderStatus, text: item.statusName),
             ],
@@ -255,7 +255,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> with SingleTi
             children: [
               const Icon(Icons.person_outline, size: 16, color: AppTheme.subText),
               const SizedBox(width: 4),
-              Text(item.customerName, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+              Text(item.customerName, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
               const SizedBox(width: 16),
               const Icon(Icons.phone_outlined, size: 16, color: AppTheme.subText),
               const SizedBox(width: 4),
@@ -349,15 +349,15 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> with SingleTi
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              SizedBox(width: 96, child: Text(e.key, style: const TextStyle(fontSize: 12.5, color: AppTheme.subText))),
-                              Expanded(child: Text(e.value, style: const TextStyle(fontSize: 13))),
+                              SizedBox(width: 96, child: Text(e.key, style: const TextStyle(fontSize: 12, color: AppTheme.subText))),
+                              Expanded(child: Text(e.value, style: const TextStyle(fontSize: 12))),
                             ],
                           ),
                         )),
                   if (fields.isEmpty && f.remark.isEmpty)
                     const Align(alignment: Alignment.centerLeft, child: Text('无字段明细', style: TextStyle(fontSize: 12, color: AppTheme.subText))),
                   if (f.remark.isNotEmpty)
-                    Align(alignment: Alignment.centerLeft, child: Text('备注：${f.remark}', style: const TextStyle(fontSize: 12.5))),
+                    Align(alignment: Alignment.centerLeft, child: Text('备注：${f.remark}', style: const TextStyle(fontSize: 12))),
                 ],
               ),
             ),
@@ -411,7 +411,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> with SingleTi
                         children: [
                           Row(
                             children: [
-                              Text(c.userName, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                              Text(c.userName, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                               const Spacer(),
                               Text(time, style: const TextStyle(fontSize: 11, color: AppTheme.subText)),
                             ],
@@ -518,8 +518,8 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> with SingleTi
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 88, child: Text(label, style: const TextStyle(fontSize: 13, color: AppTheme.subText))),
-          Expanded(child: Text(value.isEmpty ? '-' : value, style: const TextStyle(fontSize: 13.5))),
+          SizedBox(width: 88, child: Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.subText))),
+          Expanded(child: Text(value.isEmpty ? '-' : value, style: const TextStyle(fontSize: 14))),
         ],
       ),
     );
