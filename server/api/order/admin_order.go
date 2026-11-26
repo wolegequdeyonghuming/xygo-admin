@@ -309,3 +309,11 @@ type OrderPermSaveReq struct {
 
 // OrderPermSaveRes 保存权限出参
 type OrderPermSaveRes struct{}
+// OrderScopeBatchSaveReq 批量保存数据范围
+type OrderScopeBatchSaveReq struct {
+	g.Meta `path:"/admin/order/config/scope/batch-save" method:"post" tags:"Order" summary:"批量保存数据范围"`
+	in.ScopeBatchSaveInp
+}
+
+// OrderScopeBatchSaveRes 批量保存数据范围出参
+type OrderScopeBatchSaveRes struct{}

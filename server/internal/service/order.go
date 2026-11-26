@@ -59,6 +59,7 @@ type IOrder interface {
 	// 配置
 	OrderConfig(ctx context.Context) (*in.ConfigModel, error)
 	SaveScope(ctx context.Context, req *in.ScopeSaveInp) error
+	SaveScopeBatch(ctx context.Context, req *in.ScopeBatchSaveInp) error
 	SavePerm(ctx context.Context, req *in.PermSaveInp) error
 }
 

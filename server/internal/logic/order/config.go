@@ -192,3 +192,40 @@ func (s *sOrder) SavePerm(ctx context.Context, req *in.PermSaveInp) error {
 	invalidatePermCache()
 	return nil
 }
+// SaveScopeBatch 批量保存数据范围，一次请求完成
+func (s *sOrder) SaveScopeBatch(ctx context.Context, req *in.ScopeBatchSaveInp) error {
+	if !IsAdminRole(currentRole(ctx)) {
+		return permDenied("仅管理员可修改订单配置")
+	}
+	if len(req.Items) == 0 {
+		return nil
+	}
+	now := time.Now().Unix()
+	userId := currentUserId(ctx)
+
+	roles := make([]string, 0, len(req.Items))
+	for _, item := range req.Items {
+		roles = append(roles, item.RoleKey)
+	}
+	if _, err := dao.OrderScope.Ctx(ctx).WhereIn("role_key", roles).Delete(); err != nil {
+		return err
+	}
+
+	rows := make([]g.Map, 0, len(req.Items))
+	base := time.Now().UnixNano()
+	for i, item := range req.Items {
+		rows = append(rows, g.Map{
+			"id":            base + int64(i),
+			"role_key":      item.RoleKey,
+			"scope_type":    item.ScopeType,
+			"status_filter": item.StatusFilter,
+			"updated_by":    userId,
+			"updated_at":    now,
+		})
+	}
+	if _, err := dao.OrderScope.Ctx(ctx).Data(rows).Insert(); err != nil {
+		return err
+	}
+	invalidatePermCache()
+	return nil
+}

@@ -244,3 +244,8 @@ func (c *ControllerV1) OrderPermSave(ctx context.Context, req *api.OrderPermSave
 	err = service.Order().SavePerm(ctx, &req.PermSaveInp)
 	return &api.OrderPermSaveRes{}, err
 }
+// OrderScopeBatchSave 批量保存数据范围
+func (c *ControllerV1) OrderScopeBatchSave(ctx context.Context, req *api.OrderScopeBatchSaveReq) (res *api.OrderScopeBatchSaveRes, err error) {
+	err = service.Order().SaveScopeBatch(ctx, &req.ScopeBatchSaveInp)
+	return &api.OrderScopeBatchSaveRes{}, err
+}

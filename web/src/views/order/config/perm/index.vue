@@ -68,7 +68,7 @@
 
 <script setup lang="ts">
   import { ElMessage } from 'element-plus'
-  import { fetchOrderConfig, saveScopeConfig, savePermConfig } from '@/api/order/config'
+  import { fetchOrderConfig, saveScopeBatch, savePermConfig } from '@/api/order/config'
   import { ORDER_STATUS_NAME } from '../../manage/constants'
 
   defineOptions({ name: 'OrderPermConfig' })
@@ -136,13 +136,12 @@
     if (saving.value) return
     saving.value = true
     try {
-      for (const role of config.roles) {
-        await saveScopeConfig({
-          roleKey: role.key,
-          scopeType: scopeMap[role.key] || 'all',
-          statusFilter: (statusMap[role.key] || []).join(',')
-        })
-      }
+      const scopeItems = config.roles.map((role: any) => ({
+        roleKey: role.key,
+        scopeType: scopeMap[role.key] || 'all',
+        statusFilter: (statusMap[role.key] || []).join(',')
+      }))
+      await saveScopeBatch(scopeItems)
       const items: { roleKey: string; permKey: string; canOperate: number }[] = []
       for (const role of config.roles) {
         for (const item of ALL_PERMS) {

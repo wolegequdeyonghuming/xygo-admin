@@ -71,3 +71,7 @@ export function saveScopeConfig(params: { roleKey: string; scopeType: string; st
 export function savePermConfig(items: { roleKey: string; permKey: string; canOperate: number }[]) {
   return adminRequest.post({ url: '/order/config/perm/save', params: { items } })
 }
+/** 批量保存数据范围 */
+export function saveScopeBatch(items: { roleKey: string; scopeType: string; statusFilter?: string }[]) {
+  return adminRequest.post({ url: '/order/config/scope/batch-save', params: { items } })
+}

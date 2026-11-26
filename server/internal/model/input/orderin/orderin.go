@@ -491,3 +491,14 @@ func (e *ExportInp) ToListInp() *ListInp {
 		TelemarketerId:    e.TelemarketerId,
 	}
 }
+// ScopeSaveItem 数据范围保存项
+type ScopeSaveItem struct {
+	RoleKey      string `json:"roleKey" dc:"角色"`
+	ScopeType    string `json:"scopeType" dc:"范围类型"`
+	StatusFilter string `json:"statusFilter" dc:"状态过滤"`
+}
+
+// ScopeBatchSaveInp 批量保存数据范围
+type ScopeBatchSaveInp struct {
+	Items []ScopeSaveItem `json:"items" v:"required#数据范围不能为空" dc:"数据范围项"`
+}
