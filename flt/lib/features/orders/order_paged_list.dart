@@ -20,6 +20,11 @@ class OrderPagedList extends ConsumerStatefulWidget {
     this.deleted = false,
     this.scheduleStart,
     this.scheduleEnd,
+    this.createdDateStart,
+    this.createdDateEnd,
+    this.visitDateStart,
+    this.visitDateEnd,
+    this.hasAgent = false,
     this.emptyText = '暂无订单',
   });
 
@@ -30,6 +35,11 @@ class OrderPagedList extends ConsumerStatefulWidget {
   final bool deleted;
   final String? scheduleStart;
   final String? scheduleEnd;
+  final String? createdDateStart;
+  final String? createdDateEnd;
+  final String? visitDateStart;
+  final String? visitDateEnd;
+  final bool hasAgent;
   final String emptyText;
 
   @override
@@ -61,7 +71,12 @@ class OrderPagedListState extends ConsumerState<OrderPagedList> {
         oldWidget.keyword != widget.keyword ||
         oldWidget.orderNo != widget.orderNo ||
         oldWidget.scheduleStart != widget.scheduleStart ||
-        oldWidget.scheduleEnd != widget.scheduleEnd;
+        oldWidget.scheduleEnd != widget.scheduleEnd ||
+        oldWidget.createdDateStart != widget.createdDateStart ||
+        oldWidget.createdDateEnd != widget.createdDateEnd ||
+        oldWidget.visitDateStart != widget.visitDateStart ||
+        oldWidget.visitDateEnd != widget.visitDateEnd ||
+        oldWidget.hasAgent != widget.hasAgent;
     if (changed) _reload();
   }
 
@@ -94,6 +109,11 @@ class OrderPagedListState extends ConsumerState<OrderPagedList> {
         orderNo: widget.orderNo,
         onlyMine: widget.onlyMine,
         deleted: widget.deleted,
+        hasAgent: widget.hasAgent,
+        createdDateStart: widget.createdDateStart,
+        createdDateEnd: widget.createdDateEnd,
+        visitDateStart: widget.visitDateStart,
+        visitDateEnd: widget.visitDateEnd,
       );
       if (!mounted) return;
       setState(() {
@@ -131,6 +151,11 @@ class OrderPagedListState extends ConsumerState<OrderPagedList> {
         orderNo: widget.orderNo,
         onlyMine: widget.onlyMine,
         deleted: widget.deleted,
+        hasAgent: widget.hasAgent,
+        createdDateStart: widget.createdDateStart,
+        createdDateEnd: widget.createdDateEnd,
+        visitDateStart: widget.visitDateStart,
+        visitDateEnd: widget.visitDateEnd,
       );
       if (!mounted) return;
       setState(() {

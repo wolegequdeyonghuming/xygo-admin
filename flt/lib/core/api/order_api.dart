@@ -32,6 +32,11 @@ class OrderApi {
     String? keyword,
     bool onlyMine = false,
     bool deleted = false,
+    String? createdDateStart,
+    String? createdDateEnd,
+    String? visitDateStart,
+    String? visitDateEnd,
+    bool hasAgent = false,
   }) async {
     return _client.get<PageResult<OrderListItem>>(
       '/order/list',
@@ -43,6 +48,11 @@ class OrderApi {
         if (keyword != null && keyword.isNotEmpty) 'keyword': keyword,
         if (onlyMine) 'onlyMine': '1',
         if (deleted) 'deleted': '1',
+        if (hasAgent) 'hasAgent': '1',
+        if (createdDateStart != null) 'createdDateStart': createdDateStart,
+        if (createdDateEnd != null) 'createdDateEnd': createdDateEnd,
+        if (visitDateStart != null) 'visitDateStart': visitDateStart,
+        if (visitDateEnd != null) 'visitDateEnd': visitDateEnd,
       },
       parser: (data) => PageResult.fromJson(
         (data as Map?)?.cast<String, dynamic>() ?? const {},

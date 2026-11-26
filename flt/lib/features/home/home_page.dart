@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../app/theme.dart';
 import '../../core/api/order_api.dart';
@@ -16,12 +18,25 @@ class HomePage extends ConsumerStatefulWidget {
   ConsumerState<HomePage> createState() => _HomePageState();
 }
 
+class _StatFilter {
+  const _StatFilter({this.statuses = const [], this.createdStart, this.createdEnd, this.visitStart, this.visitEnd, this.hasAgent = false});
+
+  final List<int> statuses;
+  final String? createdStart;
+  final String? createdEnd;
+  final String? visitStart;
+  final String? visitEnd;
+  final bool hasAgent;
+}
+
 class _HomePageState extends ConsumerState<HomePage> {
   OrderStats _stats = OrderStats.empty();
   int? _selected;
-  List<int> _statuses = const [];
+  _StatFilter _filter = const _StatFilter();
   bool _loading = true;
-  final _listKey = GlobalKey<OrderPagedListState>();
+
+  static const _hidden = [50, 60];
+  static const _defaultStatuses = [10, 20, 30, 40, 90];
 
   @override
   void initState() {
@@ -40,40 +55,44 @@ class _HomePageState extends ConsumerState<HomePage> {
     }
   }
 
-  void _select(int index, List<int> statuses) {
+  void _select(int index, _StatFilter filter) {
     setState(() {
       if (_selected == index) {
         _selected = null;
-        _statuses = const [];
+        _filter = const _StatFilter();
       } else {
         _selected = index;
-        _statuses = statuses;
+        _filter = filter;
       }
     });
   }
 
-  List<({String label, int value, List<int> statuses, IconData icon, bool warn})> _cards(MyPerm perm) {
+  List<({String label, int value, _StatFilter filter, IconData icon, bool warn})> _cards(MyPerm perm) {
+    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final now = DateTime.now();
+    final monthStart = DateFormat('yyyy-MM-dd').format(DateTime(now.year, now.month, 1));
     final isAgent = perm.isAdmin || perm.has('appoint') || perm.has('visit');
+
     if (isAgent) {
       return [
-        (label: '今日上门', value: _stats.value('todayVisit'), statuses: const [], icon: Icons.today_outlined, warn: false),
-        (label: '今日完成', value: _stats.value('todayCompleted'), statuses: const [90], icon: Icons.check_circle_outline, warn: false),
-        (label: '待预约', value: _stats.value('pendingAppoint'), statuses: const [20], icon: Icons.event_available_outlined, warn: true),
-        (label: '待上门', value: _stats.value('pendingVisit'), statuses: const [30], icon: Icons.directions_walk_outlined, warn: true),
-        (label: '已完成', value: _stats.value('completed'), statuses: const [90], icon: Icons.verified_outlined, warn: false),
+        (label: '今日上门', value: _stats.value('todayVisit'), filter: _StatFilter(visitStart: today, visitEnd: today), icon: Icons.today_outlined, warn: false),
+        (label: '今日完成', value: _stats.value('todayCompleted'), filter: const _StatFilter(statuses: [90]), icon: Icons.check_circle_outline, warn: false),
+        (label: '待预约', value: _stats.value('pendingAppoint'), filter: const _StatFilter(statuses: [20]), icon: Icons.event_available_outlined, warn: true),
+        (label: '待上门', value: _stats.value('pendingVisit'), filter: const _StatFilter(statuses: [30]), icon: Icons.directions_walk_outlined, warn: true),
+        (label: '已完成', value: _stats.value('completed'), filter: const _StatFilter(statuses: [90]), icon: Icons.verified_outlined, warn: false),
       ];
     }
     if (perm.has('record')) {
       return [
-        (label: '今日录单', value: _stats.value('todayRecord'), statuses: const [], icon: Icons.today_outlined, warn: false),
-        (label: '本月录单', value: _stats.value('monthRecord'), statuses: const [], icon: Icons.date_range_outlined, warn: false),
-        (label: '所有录单', value: _stats.value('allRecord'), statuses: const [], icon: Icons.folder_open_outlined, warn: false),
+        (label: '今日录单', value: _stats.value('todayRecord'), filter: _StatFilter(createdStart: today, createdEnd: today), icon: Icons.today_outlined, warn: false),
+        (label: '本月录单', value: _stats.value('monthRecord'), filter: _StatFilter(createdStart: monthStart, createdEnd: today), icon: Icons.date_range_outlined, warn: false),
+        (label: '所有录单', value: _stats.value('allRecord'), filter: const _StatFilter(), icon: Icons.folder_open_outlined, warn: false),
       ];
     }
     if (perm.has('dispatch')) {
       return [
-        (label: '待派单', value: _stats.value('pendingDispatch'), statuses: const [10], icon: Icons.assignment_outlined, warn: true),
-        (label: '已派单', value: _stats.value('dispatched'), statuses: const [], icon: Icons.send_outlined, warn: false),
+        (label: '待派单', value: _stats.value('pendingDispatch'), filter: const _StatFilter(statuses: [10]), icon: Icons.assignment_outlined, warn: true),
+        (label: '已派单', value: _stats.value('dispatched'), filter: const _StatFilter(hasAgent: true), icon: Icons.send_outlined, warn: false),
       ];
     }
     return const [];
@@ -84,14 +103,14 @@ class _HomePageState extends ConsumerState<HomePage> {
     final permState = ref.watch(permissionProvider);
     final perm = permState.maybeWhen(data: (p) => p, orElse: () => MyPerm(const {}));
     final cards = _cards(perm);
+    final showRecord = perm.has('record');
+
+    final statuses = _filter.statuses.isEmpty ? _defaultStatuses : _filter.statuses.where((s) => !_hidden.contains(s)).toList();
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('首页'),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: AppTheme.line),
-        ),
+        bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(height: 1, color: AppTheme.line)),
       ),
       body: Column(
         children: [
@@ -118,7 +137,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                           selected: _selected == i,
                           icon: c.icon,
                           warning: c.warn,
-                          onTap: () => _select(i, c.statuses),
+                          onTap: () => _select(i, c.filter),
                         ),
                       );
                     }),
@@ -127,11 +146,32 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
             ),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: OrderPagedList(key: _listKey, statuses: _statuses, emptyText: _selected == null ? '暂无订单' : '该分类暂无订单'),
+            child: OrderPagedList(
+              statuses: statuses,
+              createdDateStart: _filter.createdStart,
+              createdDateEnd: _filter.createdEnd,
+              visitDateStart: _filter.visitStart,
+              visitDateEnd: _filter.visitEnd,
+              hasAgent: _filter.hasAgent,
+              emptyText: _selected == null ? '暂无订单' : '该分类暂无订单',
             ),
           ),
+          if (showRecord)
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(0, 8, 0, 12),
+                child: SizedBox(
+                  width: MediaQuery.sizeOf(context).width * 0.8,
+                  height: 50,
+                  child: FilledButton.icon(
+                    onPressed: () => context.push('/order/new').then((_) => _loadStats()),
+                    icon: const Icon(Icons.add_circle_outline, size: 20),
+                    label: const Text('录单'),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

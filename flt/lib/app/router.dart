@@ -8,6 +8,7 @@ import '../features/notice/notice_page.dart';
 import '../features/orders/appoint_page.dart';
 import '../features/orders/order_detail_page.dart';
 import '../features/orders/order_list_page.dart';
+import '../features/orders/record_page.dart';
 import '../features/orders/visit_page.dart';
 import '../features/profile/profile_page.dart';
 import '../shared/widgets/phone_shell.dart';
@@ -39,6 +40,7 @@ final router = GoRouter(
       ],
     ),
     GoRoute(path: '/notice', builder: (context, state) => const NoticePage()),
+    GoRoute(path: '/order/new', builder: (context, state) => const RecordPage()),
     GoRoute(path: '/order/:id', builder: (context, state) => OrderDetailPage(orderId: state.pathParameters['id']!)),
     GoRoute(path: '/order/:id/appoint', builder: (context, state) => AppointPage(orderId: state.pathParameters['id']!)),
     GoRoute(

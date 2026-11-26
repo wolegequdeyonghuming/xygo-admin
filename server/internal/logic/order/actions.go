@@ -35,7 +35,7 @@ func buildActions(cfg *PermConfig, role string, userId int64, order *entity.Orde
 
 	// 修改资料
 	if order.OrderStatus == of.StatusPendingDispatch {
-		ok := cfg.CanDo(role, of.PermRecord) && (admin || order.TelemarketerId == userId)
+		ok := cfg.CanDo(role, of.PermRecord) && (admin || (role == "telemarketer" && order.TelemarketerId == userId))
 		reason := ""
 		if !ok {
 			reason = "仅录单话务员可在待派单状态修改"

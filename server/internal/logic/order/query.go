@@ -89,6 +89,7 @@ type listFilter struct {
 	AgentId           int64
 	TelemarketerId    int64
 	OrderNo           string
+	HasAgent          bool
 }
 
 func buildFilter(in2 *in.ListInp) listFilter {
@@ -108,6 +109,7 @@ func buildFilter(in2 *in.ListInp) listFilter {
 		CreatedDateEnd:    in2.CreatedDateEnd,
 		OrderNo:           in2.OrderNo,
 		OnlyMine:          in2.OnlyMine,
+		HasAgent:          in2.HasAgent,
 		AgentId:           in2.AgentId,
 		TelemarketerId:    in2.TelemarketerId,
 	}
@@ -153,6 +155,9 @@ func applyFilter(model *gdb.Model, f listFilter, role string, userId int64) *gdb
 	}
 	if f.TelemarketerId > 0 {
 		model = model.Where("t.telemarketer_id", f.TelemarketerId)
+	}
+	if f.HasAgent {
+		model = model.Where("t.agent_id > 0")
 	}
 	if f.OnlyMine {
 		if role == of.RoleDispatcher {

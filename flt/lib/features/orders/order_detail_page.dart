@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -49,6 +51,43 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> with SingleTi
     'install_address': '安装地址',
     'business_type': '预约业务',
     'area': '区域',
+    'order_no': '订单编号',
+    'created_at': '创建时间',
+    'updated_at': '更新时间',
+    'available_time_desc': '可联系时间',
+    'expiry_date': '到期时间',
+    'primary_tel_no': '主卡号码',
+    'schedule_date': '排单日期',
+    'customer_real_name': '客户实际姓名',
+    'customer_id_number': '身份证号',
+    'dealt_business_type': '成交业务',
+    'porting_status': '携转情况',
+    'broadband_account': '宽带账号',
+    'device_serial': '终端串码',
+    'paid_amount': '实缴额度',
+    'subsidy_amount': '话补',
+    'agency_no': '工号',
+    'is_rural_order': '是否乡下单',
+    'is_completed': '是否完工',
+    'is_new': '是否纯新增',
+    'new_phone_no': '新开号码',
+    'has_appoint': '是否已预约',
+    'attachment_id': '附件',
+    'remark': '备注',
+    'deleted': '是否删除',
+  };
+
+  static const _valueLabels = <String, Map<String, String>>{
+    'appoint_result': {'1': '成功', '2': '失败'},
+    'visit_result': {'1': '成交', '2': '未成交'},
+    'outcome': {'close': '未成交', 'follow': '待跟进', 'reschedule': '二次排单'},
+    'is_completed': {'1': '已完工', '0': '未完工'},
+    'is_rural_order': {'1': '是', '0': '否'},
+    'is_new': {'1': '是', '0': '否'},
+    'has_appoint': {'1': '是', '0': '否'},
+    'deleted': {'1': '是', '0': '否'},
+    'status': {'10': '待派单', '20': '待预约', '30': '待上门', '40': '待话务处理', '50': '待跟进', '60': '未成交', '90': '已完成'},
+    'order_status': {'10': '待派单', '20': '待预约', '30': '待上门', '40': '待话务处理', '50': '待跟进', '60': '未成交', '90': '已完成'},
   };
 
   @override
@@ -331,32 +370,20 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> with SingleTi
   Map<String, String> _payloadFields(String payload) {
     if (payload.isEmpty) return const {};
     try {
-      final data = _decode(payload);
+      final decoded = jsonDecode(payload);
+      if (decoded is! Map) return const {};
       final result = <String, String>{};
-      data.forEach((k, v) {
+      decoded.forEach((k, v) {
+        final key = '$k';
         if (v == null || '$v'.isEmpty) return;
-        final label = _fieldLabels[k] ?? k;
-        result[label] = '$v';
+        final label = _fieldLabels[key] ?? key;
+        final rawValue = '$v';
+        result[label] = _valueLabels[key]?[rawValue] ?? rawValue;
       });
       return result;
     } catch (_) {
       return const {};
     }
-  }
-
-  Map<String, dynamic> _decode(String payload) {
-    final raw = payload.trim();
-    // 极简 JSON 解析，避免为一条记录引入依赖
-    final map = <String, dynamic>{};
-    if (!raw.startsWith('{')) return map;
-    raw.substring(1, raw.length - 1).split('","').forEach((pair) {
-      final idx = pair.indexOf('":"');
-      if (idx < 0) return;
-      final k = pair.substring(0, idx).replaceAll('"', '');
-      final v = pair.substring(idx + 3).replaceAll('"', '');
-      map[k] = v;
-    });
-    return map;
   }
 
   Widget _commentTab() {

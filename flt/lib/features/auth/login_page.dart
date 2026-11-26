@@ -62,16 +62,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(color: AppTheme.primary, borderRadius: BorderRadius.circular(16)),
-                  child: const Icon(Icons.assignment_turned_in_outlined, color: Colors.white, size: 30),
+                Center(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Image.asset('assets/images/logo.webp', width: 72, height: 72, fit: BoxFit.cover),
+                  ),
                 ),
-                const SizedBox(height: 22),
-                const Text('欢迎回来', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppTheme.text)),
+                const SizedBox(height: 26),
+                const Center(child: Text('欢迎回来', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppTheme.text))),
                 const SizedBox(height: 6),
-                const Text('登录后开始今天的跑单', style: TextStyle(fontSize: 14, color: AppTheme.subText)),
+                const SizedBox(height: 6),
+                const Center(child: Text('登录后开始今天的跑单', style: TextStyle(fontSize: 14, color: AppTheme.subText))),
                 const SizedBox(height: 36),
                 TextFormField(
                   controller: _account,

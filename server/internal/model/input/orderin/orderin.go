@@ -49,6 +49,7 @@ type ListInp struct {
 	AgentId           int64  `json:"agentId" dc:"收单员筛选"`
 	TelemarketerId    int64  `json:"telemarketerId" dc:"话务员筛选"`
 	Deleted           bool   `json:"deleted" dc:"查已删除订单"`
+	HasAgent          bool   `json:"hasAgent" dc:"只看已派单"`
 }
 
 // ListItem 订单列表项

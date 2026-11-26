@@ -54,6 +54,7 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
+      constraints: const BoxConstraints(maxWidth: double.infinity),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (context) => _FilterSheet(
         orderNo: _orderNoValue,
