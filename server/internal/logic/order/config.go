@@ -161,7 +161,7 @@ func (s *sOrder) SavePerm(ctx context.Context, req *in.PermSaveInp) error {
 			}
 			continue
 		}
-		data["id"] = now + int64(len(item.RoleKey))
+		data["id"] = time.Now().UnixNano()
 		data["role_key"] = item.RoleKey
 		data["perm_key"] = item.PermKey
 		if _, err := dao.OrderPerm.Ctx(ctx).Data(data).Insert(); err != nil {
