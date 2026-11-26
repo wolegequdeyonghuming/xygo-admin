@@ -3,9 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
+import '../../app/theme.dart';
 import '../../core/api/order_api.dart';
-import '../../core/config/app_config.dart';
-import '../../core/http/api_client.dart';
 import '../../core/http/api_exception.dart';
 import '../../core/perms/permission_controller.dart';
 
@@ -21,25 +20,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   final _account = TextEditingController();
   final _password = TextEditingController();
-  late final TextEditingController _server =
-      TextEditingController(text: AppConfig.defaultBaseUrl);
-
   bool _loading = false;
-  bool _showServer = false;
-
-  @override
-  void initState() {
-    super.initState();
-    AppConfig.load().then((cfg) {
-      if (mounted) setState(() => _server.text = cfg.baseUrl);
-    });
-  }
+  bool _obscure = true;
 
   @override
   void dispose() {
     _account.dispose();
     _password.dispose();
-    _server.dispose();
     super.dispose();
   }
 
@@ -47,11 +34,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
     try {
-      final baseUrl = _server.text.trim();
-      await AppConfig.save(baseUrl);
-      if (baseUrl.isNotEmpty) {
-        apiClient.setBaseUrl(baseUrl);
-      }
       await orderApi.login(_account.text.trim(), _password.text);
       ref.read(permissionProvider.notifier).reset();
       await ref.read(permissionProvider.notifier).load();
@@ -60,10 +42,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('登录失败，请检查网络和服务器地址')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('登录失败，请检查网络')));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -72,53 +53,57 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 64, 24, 24),
+          padding: const EdgeInsets.fromLTRB(24, 72, 24, 24),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text('跑单', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 8),
-                const Text('订单跑单系统', style: TextStyle(color: Color(0xFF9096A0))),
-                const SizedBox(height: 40),
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(color: AppTheme.primary, borderRadius: BorderRadius.circular(16)),
+                  child: const Icon(Icons.assignment_turned_in_outlined, color: Colors.white, size: 30),
+                ),
+                const SizedBox(height: 22),
+                const Text('欢迎回来', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppTheme.text)),
+                const SizedBox(height: 6),
+                const Text('登录后开始今天的跑单', style: TextStyle(fontSize: 14, color: AppTheme.subText)),
+                const SizedBox(height: 36),
                 TextFormField(
                   controller: _account,
-                  decoration: const InputDecoration(labelText: '账号', prefixIcon: Icon(Icons.person_outline)),
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(labelText: '账号', prefixIcon: Icon(Icons.person_outline, size: 20)),
                   validator: (v) => (v == null || v.trim().isEmpty) ? '请输入账号' : null,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
                 TextFormField(
                   controller: _password,
-                  obscureText: true,
-                  decoration: const InputDecoration(labelText: '密码', prefixIcon: Icon(Icons.lock_outline)),
+                  obscureText: _obscure,
+                  textInputAction: TextInputAction.done,
+                  decoration: InputDecoration(
+                    labelText: '密码',
+                    prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                    suffixIcon: IconButton(
+                      icon: Icon(_obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20),
+                      onPressed: () => setState(() => _obscure = !_obscure),
+                    ),
+                  ),
                   validator: (v) => (v == null || v.isEmpty) ? '请输入密码' : null,
                   onFieldSubmitted: (_) => _submit(),
                 ),
-                const SizedBox(height: 12),
-                TextButton.icon(
-                  onPressed: () => setState(() => _showServer = !_showServer),
-                  icon: const Icon(Icons.settings_outlined, size: 18),
-                  label: const Text('服务器设置'),
-                ),
-                if (_showServer)
-                  TextFormField(
-                    controller: _server,
-                    keyboardType: TextInputType.url,
-                    decoration: const InputDecoration(labelText: '服务器地址', helperText: '例如 http://192.168.1.10:4096/admin'),
-                  ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 28),
                 FilledButton(
                   onPressed: _loading ? null : _submit,
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                   child: _loading
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                       : const Text('登录'),
                 ),
-                const SizedBox(height: 24),
-                const Text('企业内部使用，账号由管理员分配', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Color(0xFFB0B5BE))),
+                const SizedBox(height: 28),
+                const Text('企业内部使用，账号由管理员分配', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Color(0xFFAEB4BF))),
               ],
             ),
           ),

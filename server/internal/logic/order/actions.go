@@ -43,15 +43,15 @@ func buildActions(cfg *PermConfig, role string, userId int64, order *entity.Orde
 		add("recordUpdate", "修改资料", ok, reason)
 	}
 
-	// 派单
+	// 派单：只给派单员与管理员，避免权限配错时收单员也能派
 	if order.OrderStatus == of.StatusPendingDispatch {
-		ok := cfg.CanDo(role, of.PermDispatch)
+		ok := cfg.CanDo(role, of.PermDispatch) && (admin || role == of.RoleDispatcher)
 		add("dispatch", "派单", ok, pickReason(ok, "仅派单员可派单"))
 	}
 
-	// 改派
+	// 改派：只给派单员与管理员
 	if order.OrderStatus == of.StatusPendingAppoint {
-		ok := cfg.CanDo(role, of.PermDispatch) && !hasAppoint
+		ok := cfg.CanDo(role, of.PermDispatch) && (admin || role == of.RoleDispatcher) && !hasAppoint
 		reason := ""
 		if !ok && hasAppoint {
 			reason = "收单员已填写预约，不能改派"

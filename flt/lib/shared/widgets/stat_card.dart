@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// 首页统计数字卡片
+import '../../app/theme.dart';
+
+/// 首页统计数字卡片：选中态高亮，点击切换
 class StatCard extends StatelessWidget {
   const StatCard({
     super.key,
@@ -8,6 +10,7 @@ class StatCard extends StatelessWidget {
     required this.value,
     required this.selected,
     required this.onTap,
+    this.icon,
     this.warning = false,
   });
 
@@ -15,32 +18,53 @@ class StatCard extends StatelessWidget {
   final int value;
   final bool selected;
   final VoidCallback onTap;
+  final IconData? icon;
   final bool warning;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final accent = warning ? const Color(0xFFE5484D) : theme.colorScheme.primary;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-        decoration: BoxDecoration(
-          color: selected ? accent.withValues(alpha: 0.08) : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: selected ? accent : const Color(0xFFEDEFF2)),
-        ),
-        child: Column(
-          children: [
-            Text(
-              '$value',
-              style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: selected ? accent : const Color(0xFF1F2329)),
-            ),
-            const SizedBox(height: 4),
-            Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF646A73))),
-          ],
+    final accent = warning ? const Color(0xFFE5484D) : AppTheme.primary;
+    return Material(
+      color: selected ? accent : Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: selected ? accent : AppTheme.line),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: selected ? Colors.white.withValues(alpha: 0.85) : AppTheme.subText,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (icon != null)
+                    Icon(icon, size: 15, color: selected ? Colors.white.withValues(alpha: 0.8) : AppTheme.subText),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '$value',
+                style: TextStyle(
+                  fontSize: 26,
+                  height: 1.1,
+                  fontWeight: FontWeight.w700,
+                  color: selected ? Colors.white : AppTheme.text,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

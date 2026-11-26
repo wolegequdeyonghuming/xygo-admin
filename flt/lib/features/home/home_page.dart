@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme.dart';
 import '../../core/api/order_api.dart';
 import '../../core/perms/permission_controller.dart';
 import '../../models/order.dart';
@@ -41,53 +42,95 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   void _select(int index, List<int> statuses) {
     setState(() {
-      _selected = _selected == index ? null : index;
-      _statuses = _selected == null ? const [] : statuses;
+      if (_selected == index) {
+        _selected = null;
+        _statuses = const [];
+      } else {
+        _selected = index;
+        _statuses = statuses;
+      }
     });
-    _listKey.currentState?.refresh();
   }
 
-  List<Widget> _statCards(MyPerm perm) {
-    final cards = <Widget>[];
+  List<({String label, int value, List<int> statuses, IconData icon, bool warn})> _cards(MyPerm perm) {
     final isAgent = perm.isAdmin || perm.has('appoint') || perm.has('visit');
     if (isAgent) {
-      cards.add(StatCard(label: '今日上门', value: _stats.value('todayVisit'), selected: _selected == 0, onTap: () => _select(0, const [])));
-      cards.add(StatCard(label: '今日完成', value: _stats.value('todayCompleted'), selected: _selected == 1, onTap: () => _select(1, const [90])));
-      cards.add(StatCard(label: '待预约', value: _stats.value('pendingAppoint'), selected: _selected == 2, onTap: () => _select(2, const [20])));
-      cards.add(StatCard(label: '待上门', value: _stats.value('pendingVisit'), selected: _selected == 3, onTap: () => _select(3, const [30])));
-      cards.add(StatCard(label: '已完成', value: _stats.value('completed'), selected: _selected == 4, onTap: () => _select(4, const [90])));
-    } else if (perm.has('record')) {
-      cards.add(StatCard(label: '今日录单', value: _stats.value('todayRecord'), selected: _selected == 0, onTap: () => _select(0, const [])));
-      cards.add(StatCard(label: '本月录单', value: _stats.value('monthRecord'), selected: _selected == 1, onTap: () => _select(1, const [])));
-      cards.add(StatCard(label: '所有录单', value: _stats.value('allRecord'), selected: _selected == 2, onTap: () => _select(2, const [])));
-    } else if (perm.has('dispatch')) {
-      cards.add(StatCard(label: '待派单', value: _stats.value('pendingDispatch'), selected: _selected == 0, onTap: () => _select(0, const [10])));
-      cards.add(StatCard(label: '已派单', value: _stats.value('dispatched'), selected: _selected == 1, onTap: () => _select(1, const [])));
+      return [
+        (label: '今日上门', value: _stats.value('todayVisit'), statuses: const [], icon: Icons.today_outlined, warn: false),
+        (label: '今日完成', value: _stats.value('todayCompleted'), statuses: const [90], icon: Icons.check_circle_outline, warn: false),
+        (label: '待预约', value: _stats.value('pendingAppoint'), statuses: const [20], icon: Icons.event_available_outlined, warn: true),
+        (label: '待上门', value: _stats.value('pendingVisit'), statuses: const [30], icon: Icons.directions_walk_outlined, warn: true),
+        (label: '已完成', value: _stats.value('completed'), statuses: const [90], icon: Icons.verified_outlined, warn: false),
+      ];
     }
-    return cards;
+    if (perm.has('record')) {
+      return [
+        (label: '今日录单', value: _stats.value('todayRecord'), statuses: const [], icon: Icons.today_outlined, warn: false),
+        (label: '本月录单', value: _stats.value('monthRecord'), statuses: const [], icon: Icons.date_range_outlined, warn: false),
+        (label: '所有录单', value: _stats.value('allRecord'), statuses: const [], icon: Icons.folder_open_outlined, warn: false),
+      ];
+    }
+    if (perm.has('dispatch')) {
+      return [
+        (label: '待派单', value: _stats.value('pendingDispatch'), statuses: const [10], icon: Icons.assignment_outlined, warn: true),
+        (label: '已派单', value: _stats.value('dispatched'), statuses: const [], icon: Icons.send_outlined, warn: false),
+      ];
+    }
+    return const [];
   }
 
   @override
   Widget build(BuildContext context) {
     final permState = ref.watch(permissionProvider);
     final perm = permState.maybeWhen(data: (p) => p, orElse: () => MyPerm(const {}));
-    final cards = _statCards(perm);
+    final cards = _cards(perm);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('首页')),
+      appBar: AppBar(
+        title: const Text('首页'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: AppTheme.line),
+        ),
+      ),
       body: Column(
         children: [
           if (_loading)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(child: CircularProgressIndicator()),
-            )
+            const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
           else if (cards.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-              child: Wrap(spacing: 8, runSpacing: 8, children: cards.map((c) => SizedBox(width: (MediaQuery.sizeOf(context).width - 24 - 8) / 2, child: c)).toList()),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  const gap = 10.0;
+                  final columns = cards.length >= 4 ? 2 : cards.length;
+                  final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+                  return Wrap(
+                    spacing: gap,
+                    runSpacing: gap,
+                    children: List.generate(cards.length, (i) {
+                      final c = cards[i];
+                      return SizedBox(
+                        width: width,
+                        child: StatCard(
+                          label: c.label,
+                          value: c.value,
+                          selected: _selected == i,
+                          icon: c.icon,
+                          warning: c.warn,
+                          onTap: () => _select(i, c.statuses),
+                        ),
+                      );
+                    }),
+                  );
+                },
+              ),
             ),
           Expanded(
-            child: OrderPagedList(key: _listKey, statuses: _statuses),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: OrderPagedList(key: _listKey, statuses: _statuses, emptyText: _selected == null ? '暂无订单' : '该分类暂无订单'),
+            ),
           ),
         ],
       ),

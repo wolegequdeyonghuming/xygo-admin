@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme.dart';
 import '../../core/api/order_api.dart';
 import '../../core/http/api_exception.dart';
 import '../../models/order.dart';
@@ -17,6 +18,8 @@ class OrderPagedList extends ConsumerStatefulWidget {
     this.orderNo,
     this.onlyMine = false,
     this.deleted = false,
+    this.scheduleStart,
+    this.scheduleEnd,
     this.emptyText = '暂无订单',
   });
 
@@ -25,6 +28,8 @@ class OrderPagedList extends ConsumerStatefulWidget {
   final String? orderNo;
   final bool onlyMine;
   final bool deleted;
+  final String? scheduleStart;
+  final String? scheduleEnd;
   final String emptyText;
 
   @override
@@ -52,11 +57,12 @@ class OrderPagedListState extends ConsumerState<OrderPagedList> {
   @override
   void didUpdateWidget(covariant OrderPagedList oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.statuses.join(',') != widget.statuses.join(',') ||
+    final changed = oldWidget.statuses.join(',') != widget.statuses.join(',') ||
         oldWidget.keyword != widget.keyword ||
-        oldWidget.orderNo != widget.orderNo) {
-      _reload();
-    }
+        oldWidget.orderNo != widget.orderNo ||
+        oldWidget.scheduleStart != widget.scheduleStart ||
+        oldWidget.scheduleEnd != widget.scheduleEnd;
+    if (changed) _reload();
   }
 
   @override
@@ -152,7 +158,10 @@ class OrderPagedListState extends ConsumerState<OrderPagedList> {
     if (_items.isEmpty) {
       return RefreshIndicator(
         onRefresh: _reload,
-        child: ListView(physics: const AlwaysScrollableScrollPhysics(), children: [SizedBox(height: 240, child: EmptyState(text: widget.emptyText))]),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [SizedBox(height: 260, child: EmptyState(text: widget.emptyText))],
+        ),
       );
     }
     return RefreshIndicator(
@@ -170,7 +179,7 @@ class OrderPagedListState extends ConsumerState<OrderPagedList> {
               child: Center(
                 child: _hasMore
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text('共 $_total 条', style: const TextStyle(fontSize: 12, color: Color(0xFFB0B5BE))),
+                    : Text('共 $_total 条', style: const TextStyle(fontSize: 12, color: AppTheme.subText)),
               ),
             );
           }

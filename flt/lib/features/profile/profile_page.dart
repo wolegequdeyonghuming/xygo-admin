@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
+import '../../app/theme.dart';
 import '../../core/api/order_api.dart';
-import '../../core/config/app_config.dart';
 import '../../core/perms/permission_controller.dart';
 import '../../core/storage/token_store.dart';
 
@@ -17,16 +17,6 @@ class ProfilePage extends ConsumerStatefulWidget {
 }
 
 class _ProfilePageState extends ConsumerState<ProfilePage> {
-  String _server = '';
-
-  @override
-  void initState() {
-    super.initState();
-    AppConfig.load().then((cfg) {
-      if (mounted) setState(() => _server = cfg.baseUrl);
-    });
-  }
-
   Future<void> _logout() async {
     await orderApi.logout();
     ref.read(permissionProvider.notifier).reset();
@@ -34,83 +24,98 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     context.go(Routes.login);
   }
 
-  Future<void> _editServer() async {
-    final controller = TextEditingController(text: _server);
-    final result = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('服务器地址'),
-        content: TextField(controller: controller, decoration: const InputDecoration(hintText: 'http://IP:端口/admin')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('保存')),
-        ],
-      ),
-    );
-    if (result == null || result.isEmpty) return;
-    await AppConfig.save(result);
-    setState(() => _server = result);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已保存，下次启动生效')));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final user = TokenStore.user ?? const <String, dynamic>{};
-    final name = "${user['nickname'] ?? user['username'] ?? '未登录'}";
+    final name = '${user['nickname'] ?? user['username'] ?? '未登录'}';
     return Scaffold(
-      appBar: AppBar(title: const Text('我的')),
+      appBar: AppBar(
+        title: const Text('我的'),
+        bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(height: 1, color: AppTheme.line)),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  CircleAvatar(radius: 26, child: Text(name.isEmpty ? '?' : name.characters.first)),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 2),
-                        Text("${user['username'] ?? ''}", style: const TextStyle(fontSize: 12, color: Color(0xFF9096A0))),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: Column(
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.line)),
+            child: Row(
               children: [
-                ListTile(leading: const Icon(Icons.lock_outline), title: const Text('修改密码'), trailing: const Icon(Icons.chevron_right), onTap: () => _changePassword()),
-                const Divider(height: 1),
-                ListTile(leading: const Icon(Icons.dns_outlined), title: const Text('服务器地址'), subtitle: Text(_server), trailing: const Icon(Icons.chevron_right), onTap: _editServer),
-                const Divider(height: 1),
-                ListTile(leading: const Icon(Icons.system_update_outlined), title: const Text('检查更新'), subtitle: const Text('当前 1.0.0'), trailing: const Icon(Icons.chevron_right), onTap: _checkUpdate),
+                Container(
+                  width: 56,
+                  height: 56,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: AppTheme.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(18)),
+                  child: Text(
+                    name.isEmpty ? '?' : name.characters.first,
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppTheme.primary),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 4),
+                      Text('${user['username'] ?? ''}', style: const TextStyle(fontSize: 12.5, color: AppTheme.subText)),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
           const SizedBox(height: 12),
-          Card(
-            child: ListTile(leading: const Icon(Icons.logout, color: Color(0xFFE5484D)), title: const Text('退出登录', style: TextStyle(color: Color(0xFFE5484D))), onTap: _logout),
+          _group([
+            _item(Icons.lock_outline, '修改密码', onTap: () => _toast('修改密码待接入')),
+            _item(Icons.system_update_outlined, '检查更新', subtitle: '当前 1.0.0', onTap: () => _toast('已是最新版本')),
+            _item(Icons.notifications_none, '消息通知', subtitle: '站内实时提醒', onTap: () => _toast('通知设置待接入')),
+          ]),
+          const SizedBox(height: 12),
+          _group([
+            _item(Icons.info_outline, '关于', subtitle: '跑单 v1.0.0', onTap: () => _toast('企业内部使用')),
+          ]),
+          const SizedBox(height: 20),
+          Container(
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.line)),
+            child: ListTile(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              leading: const Icon(Icons.logout, color: Color(0xFFE5484D)),
+              title: const Text('退出登录', style: TextStyle(color: Color(0xFFE5484D), fontWeight: FontWeight.w600)),
+              onTap: _logout,
+            ),
           ),
         ],
       ),
     );
   }
 
-  Future<void> _checkUpdate() async {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已是最新版本')));
+  void _toast(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
-  Future<void> _changePassword() async {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('修改密码待接入')));
+  Widget _group(List<Widget> items) {
+    return Container(
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.line)),
+      child: Column(
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            items[i],
+            if (i != items.length - 1) const Divider(height: 1, indent: 52),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _item(IconData icon, String title, {String? subtitle, VoidCallback? onTap}) {
+    return ListTile(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      leading: Icon(icon, size: 21, color: AppTheme.text),
+      title: Text(title, style: const TextStyle(fontSize: 14.5)),
+      subtitle: subtitle == null ? null : Text(subtitle, style: const TextStyle(fontSize: 12, color: AppTheme.subText)),
+      trailing: const Icon(Icons.chevron_right, size: 20, color: Color(0xFFC4CAD4)),
+      onTap: onTap,
+    );
   }
 }

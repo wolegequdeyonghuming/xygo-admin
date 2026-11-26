@@ -32,6 +32,8 @@ const outName = arg('out', 'shot')
 const extraJs = arg('js', '')
 const tokenArg = arg('token', '')
 const flutterMode = process.argv.includes('--flutter')
+const clickArg = arg('click', '')
+const hashArg = arg('hash', '')
 const waitMs = Number(arg('wait', '1500'))
 const width = Number(arg('width', '1600'))
 const height = Number(arg('height', '900'))
@@ -143,13 +145,21 @@ async function run() {
   if (flutterMode || tokenArg) {
     // Flutter Web 调试：把 token 写进 shared_preferences 的 localStorage，重载后直接进首页
     const flutterToken = flutterMode ? token.accessToken : tokenArg
-    const flutterJs = '(async () => { localStorage.setItem(\'flutter.access_token\', JSON.stringify("' + flutterToken + '")); localStorage.setItem(\'flutter.server_base_url\', JSON.stringify("http://127.0.0.1:4096/admin")); location.reload(); return "reloaded"; })()'
+    const hashPart = hashArg ? "location.hash = '" + hashArg + "';" : ''
+    const flutterJs = '(async () => { localStorage.setItem(\'flutter.access_token\', JSON.stringify("' + flutterToken + '")); localStorage.setItem(\'flutter.server_base_url\', JSON.stringify("http://127.0.0.1:4096/admin")); ' + hashPart + ' location.reload(); return "reloaded"; })()'
     const fr = await browser.send('Runtime.evaluate', { expression: flutterJs, returnByValue: true }, sessionId)
     console.log('[flutter-token]', fr.result && fr.result.value)
   }
   const inject = await browser.send('Runtime.evaluate', { expression: injectScript(token, info), returnByValue: true }, sessionId)
   console.log('[inject]', inject.result && inject.result.value, inject.exceptionDetails ? JSON.stringify(inject.exceptionDetails).slice(0, 200) : '')
   await sleep(waitMs + 2500)
+
+  if (clickArg) {
+    const [cx, cy] = clickArg.split(',').map(Number)
+    await browser.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: cx, y: cy, button: 'left', clickCount: 1 }, sessionId)
+    await browser.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: cx, y: cy, button: 'left', clickCount: 1 }, sessionId)
+    await sleep(2500)
+  }
 
   if (extraJs) {
     const r1 = await browser.send('Runtime.evaluate', { expression: extraJs, awaitPromise: true, returnByValue: true }, sessionId)
