@@ -253,9 +253,9 @@
       { required: true, message: '请输入昵称', trigger: 'blur' },
       { min: 2, max: 50, message: '长度在 2 到 50 个字符', trigger: 'blur' }
     ],
-    email: [{ required: true, message: '请输入邮箱', trigger: 'blur' }],
+    email: [{ type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }],
     mobile: [{ required: true, message: '请输入手机号码', trigger: 'blur' }],
-    address: [{ required: true, message: '请输入地址', trigger: 'blur' }],
+    address: [],
     sex: [{ required: true, message: '请选择性别', trigger: 'blur' }]
   })
 

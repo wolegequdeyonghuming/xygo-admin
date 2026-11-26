@@ -107,6 +107,12 @@
 
   onMounted(async () => {
     try {
+      const q = new URLSearchParams(location.hash.split('?')[1] || '')
+      const orderIdFromQuery = q.get('orderId')
+      if (orderIdFromQuery) {
+        detailOrderId.value = orderIdFromQuery
+        detailVisible.value = true
+      }
       const res = await fetchMyPerm()
       canRecord.value = !!res?.perms?.record
       canExport.value = !!res?.perms?.export

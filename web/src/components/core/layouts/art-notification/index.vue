@@ -124,6 +124,13 @@
     if (!item.isRead) {
       store.markRead(item.id)
     }
+    if (item.link) {
+      emit('update:value', false)
+      router.push(item.link)
+    } else if (item.bizType === 'order' && item.bizId) {
+      emit('update:value', false)
+      router.push(`${ADMIN_BASE_PATH}/order/manage/index?orderId=${item.bizId}`)
+    }
   }
 
   const handleReadAll = () => {

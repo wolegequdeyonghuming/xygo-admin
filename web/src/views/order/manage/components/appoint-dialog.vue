@@ -10,7 +10,7 @@
 <!-- 预约弹窗 -->
 <template>
   <ElDialog v-model="visible" title="预约" width="620" destroy-on-close>
-    <ElForm label-width="100px">
+    <ElForm label-width="110px">
       <ElFormItem label="预约结果" required>
         <ElRadioGroup v-model="form.result">
           <ElRadio :value="1">成功</ElRadio>

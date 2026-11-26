@@ -15,7 +15,7 @@
       <ElDescriptionsItem label="客户姓名">{{ detail?.customerName || '-' }}</ElDescriptionsItem>
       <ElDescriptionsItem label="可联系时间">{{ detail?.availableTimeDesc || '-' }}</ElDescriptionsItem>
       <ElDescriptionsItem label="区域">{{ detail?.areaLabel || '-' }}</ElDescriptionsItem>
-      <ElDescriptionsItem label="安装地址">{{ detail?.installAddress || '-' }}</ElDescriptionsItem>
+      <ElDescriptionsItem label="安装地址" :span="2">{{ detail?.installAddress || '-' }}</ElDescriptionsItem>
       <ElDescriptionsItem label="联系电话">{{ detail?.contactPhone || '-' }}</ElDescriptionsItem>
       <ElDescriptionsItem label="预约业务">{{ detail?.businessType || '-' }}</ElDescriptionsItem>
       <ElDescriptionsItem label="到期时间">{{ detail?.expiryDate || '-' }}</ElDescriptionsItem>

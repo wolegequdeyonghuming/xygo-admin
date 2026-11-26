@@ -186,6 +186,7 @@ func renderTemplate(ctx context.Context, tpl string, action string, order *entit
 	replacer := strings.NewReplacer(
 		"{orderNo}", order.OrderNo,
 		"{customerName}", order.CustomerName,
+		"{phone}", order.ContactPhone,
 		"{operator}", "",
 		"{reason}", remark,
 	)

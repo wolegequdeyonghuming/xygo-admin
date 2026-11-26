@@ -709,7 +709,8 @@ func (s *sOrder) AdminSave(ctx context.Context, in *orderin.AdminSaveInp) error 
 		if _, err = tx.Model(dao.Order.Table()).Ctx(ctx).Where("id", order.Id).Data(fields).Update(); err != nil {
 			return err
 		}
-		flow := buildFlow(order.Id, of.ActionAdminEdit, order.OrderStatus, in.OrderStatus, role, userId, order.TelemarketerId, 0, "", g.Map{"status": in.OrderStatus})
+		diff := adminDiff(order, fields, in.OrderStatus)
+		flow := buildFlow(order.Id, of.ActionAdminEdit, order.OrderStatus, in.OrderStatus, role, userId, order.TelemarketerId, 0, "", diff)
 		flow["operator_name"] = currentUserName(ctx)
 		return writeFlow(ctx, tx, flow)
 	})
@@ -758,3 +759,133 @@ var (
 	_ = errors.New
 	_ = consts.RoleAdmin
 )
+// adminDiff 计算管理员修改前后差异，中文键名
+func adminDiff(before *entity.Order, fields g.Map, toStatus int) g.Map {
+	diff := g.Map{}
+	label := map[string]string{
+		"order_status":        "订单状态",
+		"customer_name":       "客户姓名",
+		"contact_phone":       "联系电话",
+		"appoint_result":      "预约结果",
+		"appoint_time":        "预约上门时间",
+		"appoint_desc":        "预约情况",
+		"visit_result":        "上门结果",
+		"visit_date":          "上门日期",
+		"visit_fail_reason":   "未成交原因",
+		"archive_reason":      "原因",
+		"archive_remark":      "备注",
+		"install_address":     "安装地址",
+		"dealt_business_type": "成交业务",
+		"broadband_account":   "宽带账号",
+		"customer_real_name":  "客户实际姓名",
+		"customer_id_number":  "身份证号",
+		"paid_amount":         "实缴额度",
+		"subsidy_amount":      "话补",
+		"agency_no":           "工号",
+		"new_phone_no":        "新开号码",
+		"device_serial":       "终端串码",
+		"is_completed":        "是否完工",
+		"is_rural_order":      "是否乡下单",
+		"is_new":              "是否纯新增",
+		"schedule_date":       "排单日期",
+		"available_time_desc": "可联系时间",
+		"expiry_date":         "到期时间",
+		"primary_tel_no":      "主卡号码",
+		"business_type":       "预约业务",
+		"remark":              "备注",
+	}
+	getOld := func(key string) any {
+		switch key {
+		case "order_status":
+			return of.StatusNameMap[before.OrderStatus]
+		case "appoint_result":
+			return map[int]string{1: "成功", 2: "失败"}[before.AppointResult]
+		case "visit_result":
+			return map[int]string{1: "成交", 2: "未成交"}[before.VisitResult]
+		case "is_completed":
+			return map[int]string{1: "已完工", 0: "未完工"}[before.IsCompleted]
+		case "is_rural_order":
+			return map[int]string{1: "是", 0: "否"}[before.IsRuralOrder]
+		case "customer_name":
+			return before.CustomerName
+		case "contact_phone":
+			return before.ContactPhone
+		case "install_address":
+			return before.InstallAddress
+		case "appoint_time":
+			return before.AppointTime
+		case "appoint_desc":
+			return before.AppointDesc
+		case "visit_fail_reason":
+			return before.VisitFailReason
+		case "visit_date":
+			return before.VisitDate
+		case "dealt_business_type":
+			return before.DealtBusinessType
+		case "archive_reason":
+			return before.ArchiveReason
+		case "archive_remark":
+			return before.ArchiveRemark
+		}
+		return ""
+	}
+	for key, val := range fields {
+		if key == "updated_at" || key == "last_action_at" || key == "last_action_by" || key == "order_status" && toStatus == before.OrderStatus {
+			continue
+		}
+		lb := label[key]
+		if lb == "" {
+			continue
+		}
+		old := getOld(key)
+		if old == nil || old == "" {
+			old = "-"
+		}
+		if key == "order_status" {
+			old = of.StatusNameMap[before.OrderStatus]
+			if old == "" {
+				old = "-"
+			}
+			newVal := of.StatusNameMap[toStatus]
+			if newVal == "" {
+				newVal = "-"
+			}
+			diff[lb] = fmt.Sprintf("%s → %s", old, newVal)
+			continue
+		}
+		newVal := ""
+		if v, ok := val.(string); ok {
+			newVal = v
+		} else if v, ok := val.(int); ok {
+			newVal = intLabel(key, v)
+			if newVal == "" {
+				newVal = fmt.Sprintf("%d", v)
+			}
+		} else if v, ok := val.(*int); ok && v != nil {
+			newVal = fmt.Sprintf("%d", *v)
+		} else if v, ok := val.(*gtime.Time); ok && v != nil {
+			newVal = v.Format("Y-m-d H:i:s")
+		} else if v, ok := val.(float64); ok {
+			newVal = fmt.Sprintf("%v", v)
+		}
+		if newVal == "" {
+			continue
+		}
+		diff[lb] = fmt.Sprintf("%v → %v", old, newVal)
+	}
+	return diff
+}
+// intLabel int 字段的中文
+func intLabel(key string, v int) string {
+	switch key {
+	case "appoint_result":
+		return map[int]string{1: "成功", 2: "失败"}[v]
+	case "visit_result":
+		return map[int]string{1: "成交", 2: "未成交"}[v]
+	case "is_completed":
+		return map[int]string{1: "已完工", 0: "未完工"}[v]
+	case "is_rural_order":
+		return map[int]string{1: "是", 0: "否"}[v]
+	}
+	return ""
+}
