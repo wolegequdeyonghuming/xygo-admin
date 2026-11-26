@@ -126,7 +126,8 @@
     }
     if (item.link) {
       emit('update:value', false)
-      router.push(item.link)
+      const link = item.link.startsWith('/') ? `${ADMIN_BASE_PATH}${item.link}` : item.link
+      router.push(link)
     } else if (item.bizType === 'order' && item.bizId) {
       emit('update:value', false)
       router.push(`${ADMIN_BASE_PATH}/order/manage/index?orderId=${item.bizId}`)

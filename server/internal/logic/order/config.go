@@ -75,11 +75,8 @@ func (s *sOrder) NotifyRuleSave(ctx context.Context, req *in.NotifyRuleSaveInp) 
 	_, err = dao.OrderNotifyRule.Ctx(ctx).Data(data).Insert()
 	return err
 }
-// OrderConfig 读取订单配置：角色、权限、数据范围
+// OrderConfig 读取订单配置：角色、权限、数据范围（只读，放开给订单相关角色）
 func (s *sOrder) OrderConfig(ctx context.Context) (*in.ConfigModel, error) {
-	if !IsAdminRole(currentRole(ctx)) {
-		return nil, permDenied("仅管理员可查看订单配置")
-	}
 	var roles []in.RoleItem
 	if err := dao.AdminRole.Ctx(ctx).Fields("id,name,key").Where("status", 1).OrderAsc("id").Scan(&roles); err != nil {
 		return nil, err

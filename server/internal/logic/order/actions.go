@@ -27,6 +27,12 @@ func buildActions(cfg *PermConfig, role string, userId int64, order *entity.Orde
 	visible := cfg.MatchScope(role, userId, order.OrderStatus, order.TelemarketerId, order.AgentId)
 	admin := IsAdminRole(role)
 
+	// 已删除订单只保留查看和管理员修改
+	if order.IsDeleted == 1 {
+		ok := cfg.CanDo(role, of.PermAdminEdit)
+		return []in.ActionItem{{Code: "adminEdit", Label: "修改", Enabled: ok, Reason: pickReason(ok, "仅管理员可修改已删除订单")}}
+	}
+
 	// 修改资料
 	if order.OrderStatus == of.StatusPendingDispatch {
 		ok := cfg.CanDo(role, of.PermRecord) && (admin || order.TelemarketerId == userId)

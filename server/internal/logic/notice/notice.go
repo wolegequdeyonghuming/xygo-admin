@@ -171,6 +171,9 @@ func (s *sNotice) PullMessages(ctx context.Context, userId uint64) (*adminin.Pul
 			Tag:       n.Tag,
 			IsRead:    readMap[n.Id],
 			CreatedAt: n.CreatedAt,
+			Link:      n.Link,
+			BizType:   n.BizType,
+			BizId:     n.BizId,
 		})
 	}
 

@@ -48,6 +48,7 @@ type ListInp struct {
 	OnlyMine          bool   `json:"onlyMine" dc:"仅我的单"`
 	AgentId           int64  `json:"agentId" dc:"收单员筛选"`
 	TelemarketerId    int64  `json:"telemarketerId" dc:"话务员筛选"`
+	Deleted           bool   `json:"deleted" dc:"查已删除订单"`
 }
 
 // ListItem 订单列表项

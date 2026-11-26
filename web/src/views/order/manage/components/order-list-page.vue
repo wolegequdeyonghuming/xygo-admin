@@ -16,8 +16,8 @@
       <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="refreshData">
         <template #left>
           <ElSpace wrap>
-            <ElButton v-if="canRecord" type="primary" v-ripple @click="openRecordNew">录单</ElButton>
-            <ElButton v-if="canExport" :loading="exporting" v-ripple @click="handleExport">导出</ElButton>
+            <ElButton v-if="canRecord && !deleted" type="primary" v-ripple @click="openRecordNew">录单</ElButton>
+            <ElButton v-if="canExport && !deleted" :loading="exporting" v-ripple @click="handleExport">导出</ElButton>
           </ElSpace>
         </template>
       </ArtTableHeader>
@@ -72,7 +72,8 @@
   import HandleDialog from './handle-dialog.vue'
   import EditDialog from './edit-dialog.vue'
 
-  const props = defineProps<{ statuses?: number[]; lockStatus?: boolean }>()
+  const props = defineProps<{ statuses?: number[]; lockStatus?: boolean; deleted?: boolean }>()
+  const deleted = computed(() => !!props.deleted)
   const emit = defineEmits<{
     record: []
     detail: [row: OrderListItem]
@@ -81,7 +82,7 @@
 
   const searchForm = ref({
     orderNo: undefined as string | undefined,
-    statuses: props.statuses ? [...props.statuses] : [...LIST_DEFAULT_STATUSES],
+    statuses: props.deleted ? [] : props.statuses ? [...props.statuses] : [...LIST_DEFAULT_STATUSES],
     keyword: undefined as string | undefined,
     area: undefined as number | undefined,
     businessType: undefined as string | undefined,
@@ -105,14 +106,20 @@
   const canExport = ref(false)
   const exporting = ref(false)
 
+  const route = useRoute()
+
+  function openDetailFromQuery() {
+    const orderIdFromQuery = route.query.orderId as string
+    if (orderIdFromQuery) {
+      detailOrderId.value = orderIdFromQuery
+      detailVisible.value = true
+    }
+  }
+
+  watch(() => route.query.orderId, openDetailFromQuery, { immediate: true })
+
   onMounted(async () => {
     try {
-      const q = new URLSearchParams(location.hash.split('?')[1] || '')
-      const orderIdFromQuery = q.get('orderId')
-      if (orderIdFromQuery) {
-        detailOrderId.value = orderIdFromQuery
-        detailVisible.value = true
-      }
       const res = await fetchMyPerm()
       canRecord.value = !!res?.perms?.record
       canExport.value = !!res?.perms?.export
@@ -125,6 +132,7 @@
   function buildParams() {
     const s = searchForm.value
     return {
+      deleted: props.deleted ? '1' : undefined,
       orderNo: s.orderNo,
       statuses: (s.statuses || []).join(','),
       keyword: s.keyword,
@@ -344,7 +352,7 @@
   function handleReset() {
     searchForm.value = {
       orderNo: undefined,
-      statuses: props.statuses ? [...props.statuses] : [...LIST_DEFAULT_STATUSES],
+      statuses: props.deleted ? [] : props.statuses ? [...props.statuses] : [...LIST_DEFAULT_STATUSES],
       keyword: undefined,
       area: undefined,
       businessType: undefined,

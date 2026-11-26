@@ -230,6 +230,9 @@ func (s *sOrder) List(ctx context.Context, req *in.ListInp) (*in.ListModel, erro
 	if err != nil {
 		return nil, err
 	}
+	if req.Deleted && !IsAdminRole(role) {
+		return &in.ListModel{List: []in.ListItem{}}, nil
+	}
 	if cfg.ScopeOf(role).ScopeType == "none" {
 		return &in.ListModel{List: []in.ListItem{}}, nil
 	}
@@ -242,11 +245,15 @@ func (s *sOrder) List(ctx context.Context, req *in.ListInp) (*in.ListModel, erro
 		size = 20
 	}
 
-	countModel := dao.Order.Ctx(ctx).As("t").Where("t.is_deleted", 0)
+	deletedFlag := 0
+	if req.Deleted {
+		deletedFlag = 1
+	}
+	countModel := dao.Order.Ctx(ctx).As("t").Where("t.is_deleted", deletedFlag)
 	countModel = applyFilter(countModel, buildFilter(req), role, userId)
 	countModel = cfg.ApplyScope(countModel, role, userId)
 
-	listModel := orderListModel(ctx).Where("t.is_deleted", 0)
+	listModel := orderListModel(ctx).Where("t.is_deleted", deletedFlag)
 	listModel = applyFilter(listModel, buildFilter(req), role, userId)
 	listModel = cfg.ApplyScope(listModel, role, userId)
 
@@ -295,8 +302,11 @@ func (s *sOrder) loadVisibleOrder(ctx context.Context, id int64) (*entity.Order,
 		return nil, nil, role, userId, err
 	}
 	var order entity.Order
-	err = dao.Order.Ctx(ctx).Where("id", id).Where("is_deleted", 0).Scan(&order)
+	err = dao.Order.Ctx(ctx).Where("id", id).Scan(&order)
 	if err != nil || order.Id == 0 {
+		return nil, nil, role, userId, gerror.New("订单不存在或无权查看")
+	}
+	if order.IsDeleted == 1 && !IsAdminRole(role) {
 		return nil, nil, role, userId, gerror.New("订单不存在或无权查看")
 	}
 	if !cfg.MatchScope(role, userId, order.OrderStatus, order.TelemarketerId, order.AgentId) {
@@ -439,6 +449,14 @@ func (s *sOrder) CommentAdd(ctx context.Context, in2 *in.CommentAddInp) error {
 
 // CommentDelete 删除自己的评论
 func (s *sOrder) CommentDelete(ctx context.Context, id int64) error {
+	role := currentRole(ctx)
+	cfg, err := cachedPermConfig(ctx)
+	if err != nil {
+		return err
+	}
+	if !cfg.CanDo(role, of.PermCommentDelete) {
+		return permDenied("当前角色没有删除详细情况的权限")
+	}
 	var row entity.OrderComment
 	one, err := dao.OrderComment.Ctx(ctx).Where("id", id).Where("is_deleted", 0).One()
 	if err != nil || one == nil {

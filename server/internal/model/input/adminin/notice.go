@@ -71,6 +71,9 @@ type MessageItem struct {
 	Tag       string `json:"tag"`
 	IsRead    bool   `json:"isRead"`
 	CreatedAt uint64 `json:"createdAt"`
+	Link      string `json:"link"`
+	BizType   string `json:"bizType"`
+	BizId     int64  `json:"bizId,string"`
 }
 
 // UnreadCountItem 未读数

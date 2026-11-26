@@ -17,7 +17,7 @@
             <ElTableColumn prop="name" label="角色" width="160" />
             <ElTableColumn label="可见范围" width="220">
               <template #default="{ row }">
-                <ElSelect v-model="scopeMap[row.key]" style="width: 100%">
+                <ElSelect v-model="scopeMap[row.key]" :disabled="!isAdmin" style="width: 100%">
                   <ElOption label="全部订单" value="all" />
                   <ElOption label="本人录的单" value="own_record" />
                   <ElOption label="派给本人的单" value="own_agent" />
@@ -27,7 +27,7 @@
             </ElTableColumn>
             <ElTableColumn label="状态过滤">
               <template #default="{ row }">
-                <ElSelect v-model="statusMap[row.key]" multiple collapse-tags placeholder="不限" style="width: 100%">
+                <ElSelect v-model="statusMap[row.key]" :disabled="!isAdmin" multiple collapse-tags placeholder="不限" style="width: 100%">
                   <ElOption v-for="(name, key) in ORDER_STATUS_NAME" :key="key" :label="name" :value="Number(key)" />
                 </ElSelect>
               </template>
@@ -40,7 +40,7 @@
             <ElTableColumn prop="name" label="角色" width="160" />
             <ElTableColumn v-for="item in STEP_PERMS" :key="item.key" :label="item.label" width="120" align="center">
               <template #default="{ row }">
-                <ElCheckbox v-model="permMap[row.key][item.key]" :true-value="1" :false-value="0" />
+                <ElCheckbox v-model="permMap[row.key][item.key]" :disabled="!isAdmin" :true-value="1" :false-value="0" />
               </template>
             </ElTableColumn>
           </ElTable>
@@ -59,7 +59,7 @@
       </ElTabs>
 
       <div class="footer">
-        <ElButton type="primary" :loading="saving" @click="handleSave">保存配置</ElButton>
+        <ElButton v-if="isAdmin" type="primary" :loading="saving" @click="handleSave">保存配置</ElButton>
         <ElButton :loading="loading" @click="load">重新读取</ElButton>
       </div>
     </ElCard>
@@ -69,6 +69,7 @@
 <script setup lang="ts">
   import { ElMessage } from 'element-plus'
   import { fetchOrderConfig, saveScopeBatch, savePermConfig } from '@/api/order/config'
+  import { fetchMyPerm } from '@/api/order/manage'
   import { ORDER_STATUS_NAME } from '../../manage/constants'
 
   defineOptions({ name: 'OrderPermConfig' })
@@ -97,6 +98,7 @@
   const statusMap = reactive<Record<string, number[]>>({})
   const permMap = reactive<Record<string, Record<string, number>>>({})
   const loading = ref(false)
+  const isAdmin = ref(false)
   const saving = ref(false)
 
   function resetMaps() {
@@ -122,6 +124,8 @@
   async function load() {
     loading.value = true
     try {
+      const permRes = await fetchMyPerm()
+      isAdmin.value = !!permRes?.perms?.isAdmin
       const res = await fetchOrderConfig()
       config.roles = res?.roles || []
       config.perms = res?.perms || []

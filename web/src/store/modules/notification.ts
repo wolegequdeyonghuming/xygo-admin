@@ -62,13 +62,17 @@ export const useNotificationStore = defineStore('notification', () => {
     } catch { /* ignore */ }
   }
 
-  // 标记已读
+  // 标记已读：只调 read，不刷新接口
   const markRead = async (id: number) => {
     try {
       await fetchNoticeRead(id)
       const msg = messages.value.find(m => m.id === id)
       if (msg) msg.isRead = true
-      await refreshUnread()
+      if (unreadList.value.length) {
+        const item = unreadList.value.find(u => u.type === msg?.type)
+        if (item && item.count > 0) item.count -= 1
+      }
+      if (totalUnread.value > 0) totalUnread.value -= 1
     } catch { /* ignore */ }
   }
 

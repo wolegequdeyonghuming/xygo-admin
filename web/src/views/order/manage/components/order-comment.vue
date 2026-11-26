@@ -37,7 +37,7 @@
         <div v-for="item in list" :key="item.id" class="dialog-item">
           <div class="dialog-meta">
             <span>{{ item.userName }} · {{ formatTimestamp(item.createdAt) }}</span>
-            <ElButton v-if="item.userId === currentUserId" link type="danger" @click="handleDelete(item)">删除</ElButton>
+            <ElButton v-if="canDeleteComment && item.userId === currentUserId" link type="danger" @click="handleDelete(item)">删除</ElButton>
           </div>
           <div class="dialog-content">{{ item.content }}</div>
         </div>
@@ -53,10 +53,21 @@
   import { addOrderComment, deleteOrderComment, fetchOrderComments } from '@/api/order/manage'
   import type { OrderCommentItem } from '@/api/order/types'
   import { useUserStore } from '@/store/modules/user'
+  import { fetchMyPerm } from '@/api/order/manage'
 
   const props = defineProps<{ orderId: string }>()
   const userStore = useUserStore()
   const currentUserId = computed(() => Number((userStore.info as any)?.userId || 0))
+  const canDeleteComment = ref(false)
+
+  onMounted(async () => {
+    try {
+      const res = await fetchMyPerm()
+      canDeleteComment.value = !!res?.perms?.commentDelete
+    } catch {
+      canDeleteComment.value = false
+    }
+  })
 
   const list = ref<OrderCommentItem[]>([])
   const content = ref('')
