@@ -317,3 +317,12 @@ type OrderScopeBatchSaveReq struct {
 
 // OrderScopeBatchSaveRes 批量保存数据范围出参
 type OrderScopeBatchSaveRes struct{}
+// OrderStatsReq 首页统计
+type OrderStatsReq struct {
+	g.Meta `path:"/admin/order/stats" method:"get" tags:"Order" summary:"首页统计"`
+}
+
+// OrderStatsRes 首页统计出参
+type OrderStatsRes struct {
+	in.StatsModel
+}

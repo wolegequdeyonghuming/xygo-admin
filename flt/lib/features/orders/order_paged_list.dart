@@ -1,0 +1,200 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/api/order_api.dart';
+import '../../core/http/api_exception.dart';
+import '../../models/order.dart';
+import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/order_card.dart';
+
+/// 可复用的订单分页列表：下拉刷新 + 上滑加载 + 每页 10 条
+class OrderPagedList extends ConsumerStatefulWidget {
+  const OrderPagedList({
+    super.key,
+    this.statuses = const [],
+    this.keyword,
+    this.orderNo,
+    this.onlyMine = false,
+    this.deleted = false,
+    this.emptyText = '暂无订单',
+  });
+
+  final List<int> statuses;
+  final String? keyword;
+  final String? orderNo;
+  final bool onlyMine;
+  final bool deleted;
+  final String emptyText;
+
+  @override
+  ConsumerState<OrderPagedList> createState() => OrderPagedListState();
+}
+
+class OrderPagedListState extends ConsumerState<OrderPagedList> {
+  final _controller = ScrollController();
+  final _items = <OrderListItem>[];
+
+  int _page = 1;
+  int _total = 0;
+  bool _loading = true;
+  bool _loadingMore = false;
+  bool _hasMore = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_onScroll);
+    _reload();
+  }
+
+  @override
+  void didUpdateWidget(covariant OrderPagedList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.statuses.join(',') != widget.statuses.join(',') ||
+        oldWidget.keyword != widget.keyword ||
+        oldWidget.orderNo != widget.orderNo) {
+      _reload();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_controller.hasClients) return;
+    final pos = _controller.position;
+    if (pos.pixels >= pos.maxScrollExtent - 200) {
+      _loadMore();
+    }
+  }
+
+  Future<void> _reload() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+      _page = 1;
+      _hasMore = true;
+    });
+    try {
+      final res = await orderApi.list(
+        page: 1,
+        statuses: widget.statuses,
+        keyword: widget.keyword,
+        orderNo: widget.orderNo,
+        onlyMine: widget.onlyMine,
+        deleted: widget.deleted,
+      );
+      if (!mounted) return;
+      setState(() {
+        _items
+          ..clear()
+          ..addAll(res.list);
+        _total = res.total;
+        _hasMore = res.hasMore;
+        _loading = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.message;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = '网络异常，请重试';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_loadingMore || !_hasMore || _loading) return;
+    _loadingMore = true;
+    try {
+      final next = _page + 1;
+      final res = await orderApi.list(
+        page: next,
+        statuses: widget.statuses,
+        keyword: widget.keyword,
+        orderNo: widget.orderNo,
+        onlyMine: widget.onlyMine,
+        deleted: widget.deleted,
+      );
+      if (!mounted) return;
+      setState(() {
+        _page = next;
+        _items.addAll(res.list);
+        _hasMore = res.hasMore;
+      });
+    } catch (_) {
+      // 加载更多失败不打断列表
+    } finally {
+      _loadingMore = false;
+    }
+  }
+
+  Future<void> refresh() => _reload();
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null && _items.isEmpty) {
+      return EmptyState(text: _error!, onRetry: _reload);
+    }
+    if (_items.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: _reload,
+        child: ListView(physics: const AlwaysScrollableScrollPhysics(), children: [SizedBox(height: 240, child: EmptyState(text: widget.emptyText))]),
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: _reload,
+      child: ListView.separated(
+        controller: _controller,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+        itemCount: _items.length + 1,
+        separatorBuilder: (_, __) => const SizedBox(height: 10),
+        itemBuilder: (context, index) {
+          if (index == _items.length) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Center(
+                child: _hasMore
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                    : Text('共 $_total 条', style: const TextStyle(fontSize: 12, color: Color(0xFFB0B5BE))),
+              ),
+            );
+          }
+          final item = _items[index];
+          return OrderCard(
+            item: item,
+            onTap: () => context.push('/order/${item.id}'),
+            onAction: (action) => _runAction(action, item),
+          );
+        },
+      ),
+    );
+  }
+
+  void _runAction(OrderAction action, OrderListItem item) {
+    switch (action.code) {
+      case 'appoint':
+        context.push('/order/${item.id}/appoint');
+      case 'visit':
+        context.push('/order/${item.id}/visit');
+      case 'visitUpdate':
+        context.push('/order/${item.id}/visit?update=1');
+      default:
+        context.push('/order/${item.id}');
+    }
+  }
+}

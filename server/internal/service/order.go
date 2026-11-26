@@ -42,6 +42,7 @@ type IOrder interface {
 	Agents(ctx context.Context) (*in.AgentListModel, error)
 	Board(ctx context.Context) (*in.BoardModel, error)
 	MyPerms(ctx context.Context) (*in.MyPermModel, error)
+	Stats(ctx context.Context) (*in.StatsModel, error)
 	DownloadAttachment(ctx context.Context, r *ghttp.Request, orderId int64, attachmentId int64) error
 
 	// 导出与模板

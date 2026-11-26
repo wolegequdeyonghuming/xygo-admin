@@ -1,0 +1,75 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../core/storage/token_store.dart';
+import '../features/auth/login_page.dart';
+import '../features/home/home_page.dart';
+import '../features/notice/notice_page.dart';
+import '../features/orders/appoint_page.dart';
+import '../features/orders/order_detail_page.dart';
+import '../features/orders/order_list_page.dart';
+import '../features/orders/visit_page.dart';
+import '../features/profile/profile_page.dart';
+import '../shared/widgets/phone_shell.dart';
+
+class Routes {
+  static const login = '/login';
+  static const home = '/home';
+  static const orders = '/orders';
+  static const profile = '/profile';
+}
+
+final router = GoRouter(
+  initialLocation: Routes.home,
+  redirect: (context, state) {
+    final loggedIn = !TokenStore.isExpired;
+    final atLogin = state.matchedLocation == Routes.login;
+    if (!loggedIn && !atLogin) return Routes.login;
+    if (loggedIn && atLogin) return Routes.home;
+    return null;
+  },
+  routes: [
+    GoRoute(path: Routes.login, builder: (context, state) => const LoginPage()),
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, navigationShell) => AppShell(navigationShell: navigationShell),
+      branches: [
+        StatefulShellBranch(routes: [GoRoute(path: Routes.home, builder: (context, state) => const HomePage())]),
+        StatefulShellBranch(routes: [GoRoute(path: Routes.orders, builder: (context, state) => const OrderListPage())]),
+        StatefulShellBranch(routes: [GoRoute(path: Routes.profile, builder: (context, state) => const ProfilePage())]),
+      ],
+    ),
+    GoRoute(path: '/notice', builder: (context, state) => const NoticePage()),
+    GoRoute(path: '/order/:id', builder: (context, state) => OrderDetailPage(orderId: state.pathParameters['id']!)),
+    GoRoute(path: '/order/:id/appoint', builder: (context, state) => AppointPage(orderId: state.pathParameters['id']!)),
+    GoRoute(
+      path: '/order/:id/visit',
+      builder: (context, state) => VisitPage(
+        orderId: state.pathParameters['id']!,
+        update: state.uri.queryParameters['update'] == '1',
+      ),
+    ),
+  ],
+);
+
+/// 底部三个 tab 的外壳
+class AppShell extends StatelessWidget {
+  const AppShell({super.key, required this.navigationShell});
+
+  final StatefulNavigationShell navigationShell;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: PhoneShell(child: navigationShell),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: navigationShell.currentIndex,
+        onDestinationSelected: (index) => navigationShell.goBranch(index, initialLocation: index == navigationShell.currentIndex),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: '首页'),
+          NavigationDestination(icon: Icon(Icons.list_alt_outlined), selectedIcon: Icon(Icons.list_alt), label: '订单'),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: '我的'),
+        ],
+      ),
+    );
+  }
+}

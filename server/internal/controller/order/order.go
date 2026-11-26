@@ -249,3 +249,11 @@ func (c *ControllerV1) OrderScopeBatchSave(ctx context.Context, req *api.OrderSc
 	err = service.Order().SaveScopeBatch(ctx, &req.ScopeBatchSaveInp)
 	return &api.OrderScopeBatchSaveRes{}, err
 }
+// OrderStats 首页统计
+func (c *ControllerV1) OrderStats(ctx context.Context, req *api.OrderStatsReq) (res *api.OrderStatsRes, err error) {
+	data, err := service.Order().Stats(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &api.OrderStatsRes{StatsModel: *data}, nil
+}

@@ -503,3 +503,16 @@ type ScopeSaveItem struct {
 type ScopeBatchSaveInp struct {
 	Items []ScopeSaveItem `json:"items" v:"required#数据范围不能为空" dc:"数据范围项"`
 }
+// StatsModel 首页统计，一条 SQL 条件聚合
+type StatsModel struct {
+	TodayRecord     int `json:"todayRecord" dc:"今日录单"`
+	MonthRecord     int `json:"monthRecord" dc:"本月录单"`
+	AllRecord       int `json:"allRecord" dc:"所有录单"`
+	TodayVisit      int `json:"todayVisit" dc:"今日上门"`
+	TodayCompleted  int `json:"todayCompleted" dc:"今日完成"`
+	PendingAppoint  int `json:"pendingAppoint" dc:"待预约"`
+	PendingVisit    int `json:"pendingVisit" dc:"待上门"`
+	Completed       int `json:"completed" dc:"已完成"`
+	PendingDispatch int `json:"pendingDispatch" dc:"待派单"`
+	Dispatched      int `json:"dispatched" dc:"已派单，有收单员的单"`
+}
