@@ -139,34 +139,55 @@ func (s *sOrder) SaveScope(ctx context.Context, req *in.ScopeSaveInp) error {
 	return err
 }
 
-// SavePerm 批量保存权限
+// SavePerm 批量保存权限：先整体删除该批角色与权限键的记录，再一次性批量插入
 func (s *sOrder) SavePerm(ctx context.Context, req *in.PermSaveInp) error {
 	if !IsAdminRole(currentRole(ctx)) {
 		return permDenied("仅管理员可修改订单配置")
 	}
+	if len(req.Items) == 0 {
+		return nil
+	}
 	now := time.Now().Unix()
+	userId := currentUserId(ctx)
+
+	roleSet := make(map[string]bool)
+	permSet := make(map[string]bool)
 	for _, item := range req.Items {
-		count, err := dao.OrderPerm.Ctx(ctx).Where("role_key", item.RoleKey).Where("perm_key", item.PermKey).Count()
-		if err != nil {
-			return err
-		}
-		data := g.Map{
+		roleSet[item.RoleKey] = true
+		permSet[item.PermKey] = true
+	}
+	roles := make([]string, 0, len(roleSet))
+	for r := range roleSet {
+		roles = append(roles, r)
+	}
+	perms := make([]string, 0, len(permSet))
+	for p := range permSet {
+		perms = append(perms, p)
+	}
+
+	// 删除该批角色下这些权限键的旧记录
+	if _, err := dao.OrderPerm.Ctx(ctx).
+		WhereIn("role_key", roles).
+		WhereIn("perm_key", perms).
+		Delete(); err != nil {
+		return err
+	}
+
+	// 一次性批量插入
+	rows := make([]g.Map, 0, len(req.Items))
+	base := time.Now().UnixNano()
+	for i, item := range req.Items {
+		rows = append(rows, g.Map{
+			"id":          base + int64(i),
+			"role_key":    item.RoleKey,
+			"perm_key":    item.PermKey,
 			"can_operate": item.CanOperate,
-			"updated_by":  currentUserId(ctx),
+			"updated_by":  userId,
 			"updated_at":  now,
-		}
-		if count > 0 {
-			if _, err := dao.OrderPerm.Ctx(ctx).Where("role_key", item.RoleKey).Where("perm_key", item.PermKey).Data(data).Update(); err != nil {
-				return err
-			}
-			continue
-		}
-		data["id"] = time.Now().UnixNano()
-		data["role_key"] = item.RoleKey
-		data["perm_key"] = item.PermKey
-		if _, err := dao.OrderPerm.Ctx(ctx).Data(data).Insert(); err != nil {
-			return err
-		}
+		})
+	}
+	if _, err := dao.OrderPerm.Ctx(ctx).Data(rows).Insert(); err != nil {
+		return err
 	}
 	invalidatePermCache()
 	return nil
