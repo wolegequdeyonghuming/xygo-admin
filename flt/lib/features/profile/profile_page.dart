@@ -6,6 +6,10 @@ import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../core/api/order_api.dart';
 import '../../core/perms/permission_controller.dart';
+import '../../core/http/api_exception.dart';
+import '../../core/update/app_updater.dart';
+import '../../core/ws/notice_settings.dart';
+import '../../core/ws/notice_socket.dart';
 import '../../core/storage/token_store.dart';
 
 /// 我的
@@ -17,6 +21,46 @@ class ProfilePage extends ConsumerStatefulWidget {
 }
 
 class _ProfilePageState extends ConsumerState<ProfilePage> {
+  bool _noticeOn = true;
+
+  @override
+  void initState() {
+    super.initState();
+    NoticeSettings.enabled.then((v) {
+      if (mounted) setState(() => _noticeOn = v);
+    }).catchError((_) {});
+  }
+
+  Future<void> _checkUpdate() async {
+    try {
+      final info = await orderApi.checkUpdate(1);
+      if (info == null) {
+        _toast('已是最新版本');
+        return;
+      }
+      if (!mounted) return;
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('发现新版本'),
+          content: Text('版本 ${info.versionName}\n${info.changelog.isEmpty ? '' : '更新说明：${info.changelog}'}'),
+          actions: [
+            if (!info.forceUpdate) TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('稍后')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('立即更新')),
+          ],
+        ),
+      );
+      if (ok == true) {
+        _toast('正在下载安装包');
+        await AppUpdater.install(info);
+      }
+    } on ApiException catch (e) {
+      _toast(e.message);
+    } catch (_) {
+      _toast('检查更新失败');
+    }
+  }
+
   Future<void> _logout() async {
     await orderApi.logout();
     ref.read(permissionProvider.notifier).reset();
@@ -26,6 +70,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
   @override
   Widget build(BuildContext context) {
+    final isAdmin = ref.watch(permissionProvider).maybeWhen(data: (p) => p.isAdmin, orElse: () => false);
     final user = TokenStore.user ?? const <String, dynamic>{};
     final name = '${user['nickname'] ?? user['username'] ?? '未登录'}';
     return Scaffold(
@@ -68,8 +113,24 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           const SizedBox(height: 12),
           _group([
             _item(Icons.lock_outline, '修改密码', onTap: () => context.push('/profile/password')),
-            _item(Icons.system_update_outlined, '检查更新', subtitle: '当前 1.0.0', onTap: () => _toast('已是最新版本')),
-            _item(Icons.delete_outline, '已删除订单', subtitle: '仅管理员可见', onTap: () => context.push('/order/deleted/list')),
+            _item(Icons.system_update_outlined, '检查更新', subtitle: '当前 1.0.0', onTap: _checkUpdate),
+            if (isAdmin)
+              _item(Icons.delete_outline, '已删除订单', subtitle: '仅管理员可见', onTap: () => context.push('/order/deleted/list')),
+            SwitchListTile(
+              secondary: const Icon(Icons.notifications_none, size: 21, color: AppTheme.text),
+              title: const Text('消息通知', style: TextStyle(fontSize: 14.5)),
+              subtitle: const Text('关闭后不再实时接收新消息', style: TextStyle(fontSize: 12, color: AppTheme.subText)),
+              value: _noticeOn,
+              onChanged: (v) async {
+                await NoticeSettings.setEnabled(v);
+                setState(() => _noticeOn = v);
+                if (v) {
+                  await NoticeSocketController.start();
+                } else {
+                  NoticeSocketController.stop();
+                }
+              },
+            ),
           ]),
           const SizedBox(height: 20),
           Container(

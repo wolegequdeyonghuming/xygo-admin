@@ -14,9 +14,10 @@ import '../../shared/widgets/status_tag.dart';
 
 /// 订单详情：三个 tab，底部最多两个业务按钮
 class OrderDetailPage extends ConsumerStatefulWidget {
-  const OrderDetailPage({super.key, required this.orderId});
+  const OrderDetailPage({super.key, required this.orderId, this.deleted = false});
 
   final String orderId;
+  final bool deleted;
 
   @override
   ConsumerState<OrderDetailPage> createState() => _OrderDetailPageState();
@@ -274,7 +275,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> with SingleTi
                     ),
                   ],
                 ),
-      bottomNavigationBar: item == null || _businessActions.isEmpty
+      bottomNavigationBar: widget.deleted || item == null || _businessActions.isEmpty
           ? null
           : SafeArea(
               child: Container(

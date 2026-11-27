@@ -23,6 +23,7 @@ import (
 
 	"xygo/internal/addon"
 	"xygo/internal/controller/admin"
+	"xygo/internal/controller/app"
 	"xygo/internal/controller/hello"
 	"xygo/internal/controller/member"
 	"xygo/internal/controller/order"
@@ -152,6 +153,7 @@ var (
 					ag.Bind(
 						admin.NewV1(),
 						order.NewV1(),
+						app.NewV1(),
 					)
 				})
 

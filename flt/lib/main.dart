@@ -6,6 +6,7 @@ import 'app/router.dart';
 import 'app/theme.dart';
 import 'core/config/app_config.dart';
 import 'core/perms/permission_controller.dart';
+import 'core/ws/notice_socket.dart';
 import 'core/http/api_client.dart';
 import 'core/storage/token_store.dart';
 
@@ -30,10 +31,14 @@ class _XygoAppState extends ConsumerState<XygoApp> {
     super.initState();
     // 已登录直接进首页时也要拉权限，否则按钮和统计都显示不出来
     if (!TokenStore.isExpired) {
-      Future.microtask(() => ref.read(permissionProvider.notifier).load());
+      Future.microtask(() async {
+        ref.read(permissionProvider.notifier).load();
+        NoticeSocketController.start();
+      });
     }
     // 登录失效统一处理：清状态、回登录页、给提示
     onUnauthorized = (message) {
+      NoticeSocketController.stop();
       ref.read(permissionProvider.notifier).reset();
       rootScaffoldMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(message)));
       router.go(Routes.login);

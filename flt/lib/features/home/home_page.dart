@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 import '../../app/theme.dart';
 import '../../core/api/order_api.dart';
 import '../../core/perms/permission_controller.dart';
+import '../../core/ws/notice_center.dart';
+import '../../core/ws/notice_socket.dart';
 import '../../models/order.dart';
 import '../../shared/widgets/stat_card.dart';
 import '../orders/order_paged_list.dart';
@@ -51,6 +53,14 @@ class _HomePageState extends ConsumerState<HomePage> {
   void initState() {
     super.initState();
     _loadStats();
+    // 进入首页拉一次未读
+    Future.microtask(() {
+      ref.read(unreadProvider.notifier).refresh();
+    });
+    // WS 收消息未读 +1
+    noticeSocket.onNotice = (msg) {
+      if (mounted) ref.read(unreadProvider.notifier).increment();
+    };
   }
 
   Future<void> _loadStats() async {
@@ -172,10 +182,22 @@ class _HomePageState extends ConsumerState<HomePage> {
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: '消息',
-            icon: const Icon(Icons.notifications_none),
-            onPressed: () => context.push('/notice').then((_) => _refreshAfterReturn()),
+          Consumer(
+            builder: (context, ref, _) {
+              final unread = ref.watch(unreadProvider);
+              return IconButton(
+                tooltip: '消息',
+                icon: Badge(
+                  isLabelVisible: unread > 0,
+                  label: Text(unread > 99 ? '99+' : '$unread'),
+                  child: const Icon(Icons.notifications_none),
+                ),
+                onPressed: () {
+                  ref.read(unreadProvider.notifier).clear();
+                  context.push('/notice').then((_) => _refreshAfterReturn());
+                },
+              );
+            },
           ),
         ],
         bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(height: 1, color: AppTheme.line)),

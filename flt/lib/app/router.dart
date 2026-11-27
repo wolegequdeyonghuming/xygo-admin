@@ -54,7 +54,15 @@ final router = GoRouter(
     ),
     GoRoute(path: '/notice', builder: (context, state) => const PhoneShell(child: NoticePage())),
     GoRoute(path: '/order/new', builder: (context, state) => const PhoneShell(child: RecordPage())),
-    GoRoute(path: '/order/:id', builder: (context, state) => PhoneShell(child: OrderDetailPage(orderId: state.pathParameters['id']!))),
+    GoRoute(
+      path: '/order/:id',
+      builder: (context, state) => PhoneShell(
+        child: OrderDetailPage(
+          orderId: state.pathParameters['id']!,
+          deleted: state.uri.queryParameters['deleted'] == '1',
+        ),
+      ),
+    ),
     GoRoute(path: '/order/:id/appoint', builder: (context, state) => PhoneShell(child: AppointPage(orderId: state.pathParameters['id']!))),
     GoRoute(
       path: '/order/:id/visit',

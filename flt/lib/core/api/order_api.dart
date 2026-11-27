@@ -1,5 +1,6 @@
 import '../../models/order.dart';
 import '../../models/agent.dart';
+import '../../models/app_version.dart';
 import '../http/api_client.dart';
 import '../storage/token_store.dart';
 
@@ -142,6 +143,27 @@ class OrderApi {
 
   Future<void> changePassword(String oldPassword, String newPassword) async {
     await _client.post('/auth/changePassword', data: {'oldPassword': oldPassword, 'newPassword': newPassword});
+  }
+
+  /// 检查更新
+  Future<AppVersionInfo?> checkUpdate(int currentCode) async {
+    return _client.get<AppVersionInfo?>(
+      '/app/version/latest',
+      query: {'currentCode': currentCode},
+      parser: (data) {
+        final map = (data as Map?)?.cast<String, dynamic>() ?? const {};
+        if (map['hasUpdate'] != true) return null;
+        final v = (map['version'] as Map?)?.cast<String, dynamic>() ?? const {};
+        return AppVersionInfo(
+          versionName: '${v['versionName'] ?? ''}',
+          versionCode: (v['versionCode'] as num?)?.toInt() ?? 0,
+          filePath: '${v['filePath'] ?? ''}',
+          fileSize: (v['fileSize'] as num?)?.toInt() ?? 0,
+          changelog: '${v['changelog'] ?? ''}',
+          forceUpdate: v['forceUpdate'] == true,
+        );
+      },
+    );
   }
 
   Future<void> dispatch(String id, int agentId) async {

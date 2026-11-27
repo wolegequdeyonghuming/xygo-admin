@@ -53,6 +53,19 @@ class NoticeApi {
   Future<void> read(int id) async {
     await _client.post('/notice/read', data: {'id': id});
   }
+
+  /// 未读总数
+  Future<int> unreadCount() async {
+    return _client.get<int>(
+      '/notice/unreadCount',
+      parser: (data) => ((data as Map)['total'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  /// 全部已读
+  Future<void> readAll() async {
+    await _client.post('/notice/readAll', data: {'type': 0});
+  }
 }
 
 final noticeApi = NoticeApi(apiClient);

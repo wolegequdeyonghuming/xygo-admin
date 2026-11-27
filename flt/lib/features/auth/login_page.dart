@@ -8,6 +8,7 @@ import '../../app/theme.dart';
 import '../../core/api/order_api.dart';
 import '../../core/http/api_client.dart';
 import '../../core/http/api_exception.dart';
+import '../../core/ws/notice_socket.dart';
 import '../../core/perms/permission_controller.dart';
 
 /// 登录页
@@ -63,6 +64,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       await orderApi.login(_account.text.trim(), _password.text);
       ref.read(permissionProvider.notifier).reset();
       await ref.read(permissionProvider.notifier).load();
+      NoticeSocketController.start();
       if (!mounted) return;
       context.go(Routes.home);
     } on ApiException catch (e) {
