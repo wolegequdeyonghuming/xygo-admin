@@ -40,40 +40,47 @@ final router = GoRouter(
     return null;
   },
   routes: [
-    GoRoute(path: Routes.login, builder: (context, state) => const LoginPage()),
+    GoRoute(
+      path: Routes.login,
+      builder: (context, state) => const PhoneShell(child: LoginPage()),
+    ),
     StatefulShellRoute.indexedStack(
-      builder: (context, state, navigationShell) => AppShell(navigationShell: navigationShell),
+      builder: (context, state, navigationShell) => PhoneShell(child: AppShell(navigationShell: navigationShell)),
       branches: [
         StatefulShellBranch(routes: [GoRoute(path: Routes.home, builder: (context, state) => const HomePage())]),
         StatefulShellBranch(routes: [GoRoute(path: Routes.orders, builder: (context, state) => const OrderListPage())]),
         StatefulShellBranch(routes: [GoRoute(path: Routes.profile, builder: (context, state) => const ProfilePage())]),
       ],
     ),
-    GoRoute(path: '/notice', builder: (context, state) => const NoticePage()),
-    GoRoute(path: '/order/new', builder: (context, state) => const RecordPage()),
-    GoRoute(path: '/order/:id', builder: (context, state) => OrderDetailPage(orderId: state.pathParameters['id']!)),
-    GoRoute(path: '/order/:id/appoint', builder: (context, state) => AppointPage(orderId: state.pathParameters['id']!)),
+    GoRoute(path: '/notice', builder: (context, state) => const PhoneShell(child: NoticePage())),
+    GoRoute(path: '/order/new', builder: (context, state) => const PhoneShell(child: RecordPage())),
+    GoRoute(path: '/order/:id', builder: (context, state) => PhoneShell(child: OrderDetailPage(orderId: state.pathParameters['id']!))),
+    GoRoute(path: '/order/:id/appoint', builder: (context, state) => PhoneShell(child: AppointPage(orderId: state.pathParameters['id']!))),
     GoRoute(
       path: '/order/:id/visit',
-      builder: (context, state) => VisitPage(
-        orderId: state.pathParameters['id']!,
-        update: state.uri.queryParameters['update'] == '1',
+      builder: (context, state) => PhoneShell(
+        child: VisitPage(
+          orderId: state.pathParameters['id']!,
+          update: state.uri.queryParameters['update'] == '1',
+        ),
       ),
     ),
     GoRoute(
       path: '/order/:id/dispatch',
-      builder: (context, state) => DispatchPage(
-        orderId: state.pathParameters['id']!,
-        reassign: state.uri.queryParameters['reassign'] == '1',
+      builder: (context, state) => PhoneShell(
+        child: DispatchPage(
+          orderId: state.pathParameters['id']!,
+          reassign: state.uri.queryParameters['reassign'] == '1',
+        ),
       ),
     ),
-    GoRoute(path: '/order/:id/handle', builder: (context, state) => HandlePage(orderId: state.pathParameters['id']!)),
+    GoRoute(path: '/order/:id/handle', builder: (context, state) => PhoneShell(child: HandlePage(orderId: state.pathParameters['id']!))),
     GoRoute(
       path: '/order/:id/edit',
-      builder: (context, state) => AdminEditPage(order: state.extra as OrderDetail),
+      builder: (context, state) => PhoneShell(child: AdminEditPage(order: state.extra as OrderDetail)),
     ),
-    GoRoute(path: '/order/deleted/list', builder: (context, state) => const DeletedOrdersPage()),
-    GoRoute(path: '/profile/password', builder: (context, state) => const ChangePasswordPage()),
+    GoRoute(path: '/order/deleted/list', builder: (context, state) => const PhoneShell(child: DeletedOrdersPage())),
+    GoRoute(path: '/profile/password', builder: (context, state) => const PhoneShell(child: ChangePasswordPage())),
   ],
 );
 

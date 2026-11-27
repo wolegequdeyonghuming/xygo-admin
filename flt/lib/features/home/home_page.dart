@@ -45,8 +45,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   int? _selected;
   _StatFilter _filter = const _StatFilter();
   bool _loading = true;
-
-  static const _defaultStatuses = [10, 20, 30, 40, 90];
+  final _listKey = GlobalKey<OrderPagedListState>();
 
   @override
   void initState() {
@@ -63,6 +62,13 @@ class _HomePageState extends ConsumerState<HomePage> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// 首页从详情返回后刷新（详情 pop 回来的回调）
+  void _refreshAfterReturn() {
+    if (!mounted) return;
+    _loadStats();
+    _listKey.currentState?.refresh();
   }
 
   void _select(int index, _StatFilter filter) {
@@ -151,16 +157,25 @@ class _HomePageState extends ConsumerState<HomePage> {
     final perm = permState.maybeWhen(data: (p) => p, orElse: () => MyPerm(const {}));
     final cards = _cards(perm);
     final showRecord = perm.has('record');
-    final statuses = _filter.statuses.isEmpty ? _defaultStatuses : _filter.statuses;
+    final statuses = _filter.statuses.isEmpty ? const <int>[] : _filter.statuses;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('首页'),
+        title: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.asset('assets/images/logo.webp', width: 28, height: 28, fit: BoxFit.cover),
+            ),
+            const SizedBox(width: 8),
+            const Text('跑单', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: '消息',
             icon: const Icon(Icons.notifications_none),
-            onPressed: () => context.push('/notice'),
+            onPressed: () => context.push('/notice').then((_) => _refreshAfterReturn()),
           ),
         ],
         bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(height: 1, color: AppTheme.line)),

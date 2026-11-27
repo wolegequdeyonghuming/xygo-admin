@@ -15,7 +15,8 @@ class OrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final business = {'appoint', 'visit', 'visitUpdate', 'dispatch', 'reassign', 'handle', 'reopen', 'archiveChange'};
+    // 卡片只显示待办类业务动作，编辑完工这类补充动作不占卡片位置
+    final business = {'appoint', 'visit', 'dispatch', 'reassign', 'handle', 'reopen', 'archiveChange'};
     final primary = item.actions.where((a) => a.enabled && business.contains(a.code)).take(1).toList();
     final meta = [
       if (item.areaLabel.isNotEmpty) item.areaLabel,

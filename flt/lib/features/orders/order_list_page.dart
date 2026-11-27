@@ -219,6 +219,7 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
             ),
           Expanded(
             child: OrderPagedList(
+              key: ValueKey('${statuses.join(',')}-$_keywordValue-$_orderNoValue-${_scheduleRange?.start}-${_visitRange?.start}-${_statusFilter.join(',')}'),
               statuses: statuses,
               keyword: _keywordValue.isEmpty ? null : _keywordValue,
               orderNo: _orderNoValue.isEmpty ? null : _orderNoValue,

@@ -332,17 +332,28 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> with SingleTi
 
   Widget _infoTab() {
     final d = _detail!;
+    final status = d.listItem.orderStatus;
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
       children: [
-        _section('客户信息', [
+        _section('基础资料', [
+          _kv('排单日期', d.str('scheduleDate')),
           _kv('客户姓名', d.listItem.customerName),
-          _kv('联系电话', d.listItem.contactPhone),
-          _kv('区县', d.listItem.areaLabel),
-          _kv('安装地址', d.str('installAddress')),
-          _kv('预约业务', d.listItem.businessType),
           _kv('可联系时间', d.str('availableTimeDesc')),
+          _kv('区域', d.listItem.areaLabel),
+          _kv('安装地址', d.str('installAddress')),
+          _kv('联系电话', d.listItem.contactPhone),
+          _kv('预约业务', d.listItem.businessType),
+          _kv('到期时间', d.str('expiryDate')),
+          _kv('主卡号码', d.str('primaryTelNo')),
+        ]),
+        const SizedBox(height: 12),
+        _section('归属信息', [
+          _kv('录单话务员', d.listItem.telemarketerName),
+          _kv('最近派单员', d.str('dispatcherName')),
+          _kv('当前收单员', d.listItem.agentName),
+          _kv('当前责任人', d.listItem.handlerName),
         ]),
         const SizedBox(height: 12),
         _section('预约信息', [
@@ -356,19 +367,36 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> with SingleTi
           _kv('上门日期', d.listItem.visitDate ?? ''),
           _kv('未成交原因', d.str('visitFailReason')),
           _kv('成交业务', d.str('dealtBusinessType')),
+          _kv('携转情况', d.str('portingStatus')),
+          _kv('客户实际姓名', d.str('customerRealName')),
+          _kv('身份证号', d.str('customerIdNumber')),
+          _kv('实缴额度', d.str('paidAmount')),
+          _kv('是否乡下单', _yesNo(d.str('isRuralOrder'))),
+          _kv('新开号码', d.str('newPhoneNo')),
+          _kv('终端串码', d.str('deviceSerial')),
           _kv('宽带账号', d.str('broadbandAccount')),
-          _kv('设备串码', d.str('deviceSerial')),
+          _kv('是否完工', d.str('isCompleted') == '1' ? '已完工' : '未完工'),
+          _kv('话补', d.str('subsidyAmount')),
+          _kv('工号', d.str('agencyNo')),
+          _kv('是否纯新增', d.str('isNew')),
         ]),
-        const SizedBox(height: 12),
-        _section('归属信息', [
-          _kv('录单话务员', d.listItem.telemarketerName),
-          _kv('收单员', d.listItem.agentName),
-          _kv('当前责任人', d.listItem.handlerName),
-        ]),
+        if (status == 50 || status == 60) ...[
+          const SizedBox(height: 12),
+          _section(status == 50 ? '待跟进信息' : '未成交信息', [
+            _kv('原因', d.str('archiveReason')),
+            _kv('备注', d.str('archiveRemark')),
+          ]),
+        ],
         const SizedBox(height: 12),
         _section('备注', [_kv('备注', d.str('remark'))]),
       ],
     );
+  }
+
+  String _yesNo(String v) {
+    if (v == '1') return '是';
+    if (v == '0') return '否';
+    return '-';
   }
 
   Widget _flowTab() {
