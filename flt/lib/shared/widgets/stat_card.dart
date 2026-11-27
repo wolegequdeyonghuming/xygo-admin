@@ -24,8 +24,11 @@ class StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = warning ? const Color(0xFFE5484D) : AppTheme.primary;
+    final bg = selected ? accent : Colors.white;
+    final fg = selected ? Colors.white : AppTheme.text;
+    final sub = selected ? Colors.white.withValues(alpha: 0.85) : AppTheme.subText;
     return Material(
-      color: selected ? accent : Colors.white,
+      color: bg,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
@@ -35,33 +38,46 @@ class StatCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: selected ? accent : AppTheme.line),
+            gradient: selected
+                ? LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [accent.withValues(alpha: 0.95), accent],
+                  )
+                : null,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: selected ? Colors.white.withValues(alpha: 0.85) : AppTheme.subText,
+                  if (icon != null) ...[
+                    Container(
+                      width: 24,
+                      height: 24,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: selected ? Colors.white.withValues(alpha: 0.2) : accent.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(7),
+                      ),
+                      child: Icon(icon, size: 14, color: selected ? Colors.white : accent),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: sub),
                     ),
                   ),
-                  const Spacer(),
-                  if (icon != null)
-                    Icon(icon, size: 15, color: selected ? Colors.white.withValues(alpha: 0.8) : AppTheme.subText),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 10),
               Text(
                 '$value',
-                style: TextStyle(
-                  fontSize: 26,
-                  height: 1.1,
-                  fontWeight: FontWeight.w700,
-                  color: selected ? Colors.white : AppTheme.text,
-                ),
+                style: TextStyle(fontSize: 28, height: 1.1, fontWeight: FontWeight.w800, color: fg),
               ),
             ],
           ),

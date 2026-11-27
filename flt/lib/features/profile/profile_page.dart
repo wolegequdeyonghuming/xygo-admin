@@ -71,10 +71,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             _item(Icons.system_update_outlined, '检查更新', subtitle: '当前 1.0.0', onTap: () => _toast('已是最新版本')),
             _item(Icons.delete_outline, '已删除订单', subtitle: '仅管理员可见', onTap: () => context.push('/order/deleted/list')),
           ]),
-          const SizedBox(height: 12),
-          _group([
-            _item(Icons.info_outline, '关于', subtitle: '跑单 v1.0.0', onTap: () => _toast('企业内部使用')),
-          ]),
           const SizedBox(height: 20),
           Container(
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.line)),

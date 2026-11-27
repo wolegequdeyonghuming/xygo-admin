@@ -17,12 +17,17 @@ class OrderListPage extends ConsumerStatefulWidget {
 
 class _OrderListPageState extends ConsumerState<OrderListPage> {
   final _search = TextEditingController();
-  String _keyword = '';
   int _tab = 0;
 
   DateTimeRange? _scheduleRange;
+  DateTimeRange? _visitRange;
   final _orderNo = TextEditingController();
   String _orderNoValue = '';
+  final _keyword = TextEditingController();
+  String _keywordValue = '';
+  final _businessType = TextEditingController();
+  String _businessValue = '';
+  int? _area;
   List<int> _statusFilter = const [];
 
   @override
@@ -71,14 +76,24 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (context) => _FilterSheet(
         orderNo: _orderNoValue,
+        keyword: _keywordValue,
+        businessType: _businessValue,
+        area: _area,
         range: _scheduleRange,
+        visitRange: _visitRange,
         statuses: _statusFilter,
         statusOptions: _filterableStatuses(perm),
-        onApply: (orderNo, range, statuses) {
+        onApply: (orderNo, keyword, businessType, area, range, visitRange, statuses) {
           setState(() {
             _orderNoValue = orderNo;
             _orderNo.text = orderNo;
+            _keywordValue = keyword;
+            _keyword.text = keyword;
+            _businessValue = businessType;
+            _businessType.text = businessType;
+            _area = area;
             _scheduleRange = range;
+            _visitRange = visitRange;
             _statusFilter = statuses;
           });
           Navigator.pop(context, true);
@@ -98,6 +113,7 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
         : tabs.isEmpty
             ? const <int>[]
             : tabs[_tab.clamp(0, tabs.length - 1)].statuses;
+
 
     return Scaffold(
       appBar: AppBar(
@@ -123,7 +139,7 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
                       isDense: true,
                     ),
                     onSubmitted: (v) {
-                      setState(() => _keyword = v.trim());
+                      setState(() => _keywordValue = v.trim());
                     },
                   ),
                 ),
@@ -189,6 +205,8 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
               child: Row(
                 children: [
                   if (_orderNoValue.isNotEmpty) _tag('单号 $_orderNoValue', () => setState(() { _orderNoValue = ''; _orderNo.text = ''; })),
+                  if (_keywordValue.isNotEmpty) _tag('关键词 $_keywordValue', () => setState(() { _keywordValue = ''; _keyword.text = ''; })),
+                  if (_businessValue.isNotEmpty) _tag('业务 $_businessValue', () => setState(() { _businessValue = ''; _businessType.text = ''; })),
                   if (_scheduleRange != null)
                     _tag(
                       '${DateFormat('MM-dd').format(_scheduleRange!.start)} ~ ${DateFormat('MM-dd').format(_scheduleRange!.end)}',
@@ -202,10 +220,12 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
           Expanded(
             child: OrderPagedList(
               statuses: statuses,
-              keyword: _keyword.isEmpty ? null : _keyword,
+              keyword: _keywordValue.isEmpty ? null : _keywordValue,
               orderNo: _orderNoValue.isEmpty ? null : _orderNoValue,
               scheduleStart: _scheduleRange == null ? null : DateFormat('yyyy-MM-dd').format(_scheduleRange!.start),
               scheduleEnd: _scheduleRange == null ? null : DateFormat('yyyy-MM-dd').format(_scheduleRange!.end),
+              visitDateStart: _visitRange == null ? null : DateFormat('yyyy-MM-dd').format(_visitRange!.start),
+              visitDateEnd: _visitRange == null ? null : DateFormat('yyyy-MM-dd').format(_visitRange!.end),
             ),
           ),
         ],
@@ -213,7 +233,14 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
     );
   }
 
-  bool get _hasFilter => _orderNoValue.isNotEmpty || _scheduleRange != null || _statusFilter.isNotEmpty;
+  bool get _hasFilter =>
+      _orderNoValue.isNotEmpty ||
+      _keywordValue.isNotEmpty ||
+      _businessValue.isNotEmpty ||
+      _area != null ||
+      _scheduleRange != null ||
+      _visitRange != null ||
+      _statusFilter.isNotEmpty;
 
   Widget _tag(String text, VoidCallback onRemove) {
     return Padding(
@@ -233,13 +260,27 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
 
 /// 筛选抽屉
 class _FilterSheet extends StatefulWidget {
-  const _FilterSheet({required this.orderNo, required this.range, required this.statuses, required this.statusOptions, required this.onApply});
+  const _FilterSheet({
+    required this.orderNo,
+    required this.keyword,
+    required this.businessType,
+    required this.area,
+    required this.range,
+    required this.visitRange,
+    required this.statuses,
+    required this.statusOptions,
+    required this.onApply,
+  });
 
   final String orderNo;
+  final String keyword;
+  final String businessType;
+  final int? area;
   final DateTimeRange? range;
+  final DateTimeRange? visitRange;
   final List<int> statuses;
   final List<int> statusOptions;
-  final void Function(String orderNo, DateTimeRange? range, List<int> statuses) onApply;
+  final void Function(String orderNo, String keyword, String businessType, int? area, DateTimeRange? range, DateTimeRange? visitRange, List<int> statuses) onApply;
 
   @override
   State<_FilterSheet> createState() => _FilterSheetState();
@@ -247,13 +288,19 @@ class _FilterSheet extends StatefulWidget {
 
 class _FilterSheetState extends State<_FilterSheet> {
   late final _orderNo = TextEditingController(text: widget.orderNo);
+  late final _keyword = TextEditingController(text: widget.keyword);
+  late final _businessType = TextEditingController(text: widget.businessType);
   DateTimeRange? _range;
+  DateTimeRange? _visitRange;
+  int? _area;
   late List<int> _statuses = [...widget.statuses];
 
   @override
   void initState() {
     super.initState();
     _range = widget.range;
+    _visitRange = widget.visitRange;
+    _area = widget.area;
   }
 
   String _statusName(int s) => switch (s) {
@@ -270,6 +317,8 @@ class _FilterSheetState extends State<_FilterSheet> {
   @override
   void dispose() {
     _orderNo.dispose();
+    _keyword.dispose();
+    _businessType.dispose();
     super.dispose();
   }
 
@@ -283,6 +332,18 @@ class _FilterSheetState extends State<_FilterSheet> {
       helpText: '选择排单日期',
     );
     if (r != null) setState(() => _range = r);
+  }
+
+  Future<void> _pickVisitRange() async {
+    final now = DateTime.now();
+    final r = await showDateRangePicker(
+      context: context,
+      firstDate: now.subtract(const Duration(days: 365)),
+      lastDate: now.add(const Duration(days: 365)),
+      initialDateRange: _visitRange,
+      helpText: '选择上门日期',
+    );
+    if (r != null) setState(() => _visitRange = r);
   }
 
   @override
@@ -300,6 +361,20 @@ class _FilterSheetState extends State<_FilterSheet> {
               const SizedBox(height: 16),
               TextField(controller: _orderNo, decoration: const InputDecoration(labelText: '订单编号')),
               const SizedBox(height: 12),
+              TextField(controller: _keyword, decoration: const InputDecoration(labelText: '关键词', hintText: '单号 / 客户 / 电话')),
+              const SizedBox(height: 12),
+              TextField(controller: _businessType, decoration: const InputDecoration(labelText: '预约业务')),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<int?>(
+                value: _area,
+                items: const [
+                  DropdownMenuItem<int?>(value: null, child: Text('全部区县')),
+                  DropdownMenuItem<int?>(value: 0, child: Text('无')),
+                ],
+                onChanged: (v) => setState(() => _area = v),
+                decoration: const InputDecoration(labelText: '区县'),
+              ),
+              const SizedBox(height: 12),
               InkWell(
                 onTap: _pickRange,
                 borderRadius: BorderRadius.circular(12),
@@ -307,6 +382,18 @@ class _FilterSheetState extends State<_FilterSheet> {
                   decoration: const InputDecoration(labelText: '排单日期', suffixIcon: Icon(Icons.date_range_outlined)),
                   child: Text(
                     _range == null ? '不限' : '${DateFormat('yyyy-MM-dd').format(_range!.start)} ~ ${DateFormat('yyyy-MM-dd').format(_range!.end)}',
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              InkWell(
+                onTap: _pickVisitRange,
+                borderRadius: BorderRadius.circular(12),
+                child: InputDecorator(
+                  decoration: const InputDecoration(labelText: '上门日期', suffixIcon: Icon(Icons.date_range_outlined)),
+                  child: Text(
+                    _visitRange == null ? '不限' : '${DateFormat('yyyy-MM-dd').format(_visitRange!.start)} ~ ${DateFormat('yyyy-MM-dd').format(_visitRange!.end)}',
                     style: const TextStyle(fontSize: 14),
                   ),
                 ),
@@ -342,8 +429,12 @@ class _FilterSheetState extends State<_FilterSheet> {
                     child: OutlinedButton(
                       onPressed: () {
                         _orderNo.clear();
+                        _keyword.clear();
+                        _businessType.clear();
                         setState(() {
                           _range = null;
+                          _visitRange = null;
+                          _area = null;
                           _statuses = [];
                         });
                       },
@@ -354,7 +445,15 @@ class _FilterSheetState extends State<_FilterSheet> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: FilledButton(
-                      onPressed: () => widget.onApply(_orderNo.text.trim(), _range, _statuses),
+                      onPressed: () => widget.onApply(
+                        _orderNo.text.trim(),
+                        _keyword.text.trim(),
+                        _businessType.text.trim(),
+                        _area,
+                        _range,
+                        _visitRange,
+                        _statuses,
+                      ),
                       child: const Text('应用'),
                     ),
                   ),

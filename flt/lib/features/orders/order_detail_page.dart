@@ -206,27 +206,25 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> with SingleTi
   }
 
   Future<void> _archiveChange() async {
-    final target = await showModalBottomSheet<int>(
+    final current = _detail?.listItem.orderStatus ?? 0;
+    final target = current == 50 ? 60 : 50;
+    final targetName = target == 50 ? '待跟进' : '未成交';
+    final ok = await showDialog<bool>(
       context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(padding: EdgeInsets.all(16), child: Text('转为', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
-            ListTile(title: const Text('待跟进'), onTap: () => Navigator.pop(context, 50)),
-            ListTile(title: const Text('未成交'), onTap: () => Navigator.pop(context, 60)),
-            const SizedBox(height: 8),
-          ],
-        ),
+      builder: (context) => AlertDialog(
+        title: const Text('状态互转'),
+        content: Text('是否转为「$targetName」？'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('确定')),
+        ],
       ),
     );
-    if (target == null) return;
+    if (ok != true) return;
     try {
       await orderApi.archiveChange(widget.orderId, target);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已转换')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('已转为$targetName')));
       _load();
     } on ApiException catch (e) {
       if (!mounted) return;

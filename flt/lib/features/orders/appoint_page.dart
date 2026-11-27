@@ -92,7 +92,7 @@ class _AppointPageState extends State<AppointPage> {
             InkWell(
               onTap: _pickTime,
               child: InputDecorator(
-                decoration: const InputDecoration(labelText: '预约上门时间', suffixIcon: Icon(Icons.calendar_today_outlined)),
+                decoration: const InputDecoration(labelText: '预约上门时间', suffixIcon: Icon(Icons.calendar_today_outlined), isDense: true),
                 child: Text(_time == null ? '请选择' : DateFormat('yyyy-MM-dd HH:mm').format(_time!)),
               ),
             ),
