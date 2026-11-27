@@ -151,7 +151,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> with SingleTi
 
   List<OrderAction> get _businessActions {
     final actions = (_detail?.listItem.actions ?? const <OrderAction>[])
-        .where((a) => a.code != 'delete' && a.code != 'adminEdit' && a.code != 'reassign')
+        .where((a) => a.code != 'delete' && a.code != 'adminEdit')
         .toList();
     return actions.take(2).toList();
   }
@@ -164,8 +164,73 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> with SingleTi
         context.push('/order/${widget.orderId}/visit').then((_) => _load());
       case 'visitUpdate':
         context.push('/order/${widget.orderId}/visit?update=1').then((_) => _load());
+      case 'dispatch':
+        context.push('/order/${widget.orderId}/dispatch').then((_) => _load());
+      case 'reassign':
+        context.push('/order/${widget.orderId}/dispatch?reassign=1').then((_) => _load());
+      case 'handle':
+        context.push('/order/${widget.orderId}/handle').then((_) => _load());
+      case 'reopen':
+        _reopen();
+      case 'archiveChange':
+        _archiveChange();
+      case 'recordUpdate':
+        context.push('/order/${widget.orderId}/record').then((_) => _load());
       default:
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${action.label} 待接入')));
+    }
+  }
+
+  Future<void> _reopen() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('激活订单'),
+        content: const Text('激活后会回到待派单，由派单员重新派单，确定？'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('激活')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await orderApi.reopen(widget.orderId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已激活')));
+      _load();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  Future<void> _archiveChange() async {
+    final target = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(padding: EdgeInsets.all(16), child: Text('转为', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+            ListTile(title: const Text('待跟进'), onTap: () => Navigator.pop(context, 50)),
+            ListTile(title: const Text('未成交'), onTap: () => Navigator.pop(context, 60)),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (target == null) return;
+    try {
+      await orderApi.archiveChange(widget.orderId, target);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已转换')));
+      _load();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
@@ -458,7 +523,9 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> with SingleTi
   void _onMore(String value) {
     switch (value) {
       case 'adminEdit':
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('强改待接入')));
+        if (_detail != null) {
+          context.push('/order/${widget.orderId}/edit', extra: _detail).then((_) => _load());
+        }
       case 'delete':
         _confirmDelete();
       default:

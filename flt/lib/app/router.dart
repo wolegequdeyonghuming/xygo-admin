@@ -8,7 +8,13 @@ import '../features/notice/notice_page.dart';
 import '../features/orders/appoint_page.dart';
 import '../features/orders/order_detail_page.dart';
 import '../features/orders/order_list_page.dart';
+import '../features/orders/admin_edit_page.dart';
+import '../features/orders/deleted_orders_page.dart';
+import '../features/orders/dispatch_page.dart';
+import '../features/orders/handle_page.dart';
 import '../features/orders/record_page.dart';
+import '../features/profile/change_password_page.dart';
+import '../models/order.dart';
 import '../features/orders/visit_page.dart';
 import '../features/profile/profile_page.dart';
 import '../shared/widgets/phone_shell.dart';
@@ -54,6 +60,20 @@ final router = GoRouter(
         update: state.uri.queryParameters['update'] == '1',
       ),
     ),
+    GoRoute(
+      path: '/order/:id/dispatch',
+      builder: (context, state) => DispatchPage(
+        orderId: state.pathParameters['id']!,
+        reassign: state.uri.queryParameters['reassign'] == '1',
+      ),
+    ),
+    GoRoute(path: '/order/:id/handle', builder: (context, state) => HandlePage(orderId: state.pathParameters['id']!)),
+    GoRoute(
+      path: '/order/:id/edit',
+      builder: (context, state) => AdminEditPage(order: state.extra as OrderDetail),
+    ),
+    GoRoute(path: '/order/deleted/list', builder: (context, state) => const DeletedOrdersPage()),
+    GoRoute(path: '/profile/password', builder: (context, state) => const ChangePasswordPage()),
   ],
 );
 

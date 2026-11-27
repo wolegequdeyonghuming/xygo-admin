@@ -156,6 +156,13 @@ class _HomePageState extends ConsumerState<HomePage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('首页'),
+        actions: [
+          IconButton(
+            tooltip: '消息',
+            icon: const Icon(Icons.notifications_none),
+            onPressed: () => context.push('/notice'),
+          ),
+        ],
         bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(height: 1, color: AppTheme.line)),
       ),
       body: Column(

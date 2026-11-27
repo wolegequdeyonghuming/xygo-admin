@@ -67,7 +67,7 @@ export const ACTION_LABEL: Record<string, string> = {
   reassign: '改派',
   appoint: '预约',
   visit: '上门',
-  visitUpdate: '编辑完工',
+  visitUpdate: '补充上门信息',
   handle: '处理',
   reopen: '激活',
   archiveChange: '状态互转',

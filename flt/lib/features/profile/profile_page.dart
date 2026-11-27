@@ -67,9 +67,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           ),
           const SizedBox(height: 12),
           _group([
-            _item(Icons.lock_outline, '修改密码', onTap: () => _toast('修改密码待接入')),
+            _item(Icons.lock_outline, '修改密码', onTap: () => context.push('/profile/password')),
             _item(Icons.system_update_outlined, '检查更新', subtitle: '当前 1.0.0', onTap: () => _toast('已是最新版本')),
-            _item(Icons.notifications_none, '消息通知', subtitle: '站内实时提醒', onTap: () => _toast('通知设置待接入')),
+            _item(Icons.delete_outline, '已删除订单', subtitle: '仅管理员可见', onTap: () => context.push('/order/deleted/list')),
           ]),
           const SizedBox(height: 12),
           _group([

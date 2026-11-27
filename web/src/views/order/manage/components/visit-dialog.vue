@@ -7,9 +7,9 @@
   +----------------------------------------------------------------------
   | Author: 喜羊羊 <751300685@qq.com>
   +---------------------------------------------------------------------- -->
-<!-- 完工弹窗，30 上门与 90 编辑完工共用 -->
+<!-- 上门弹窗，30 上门与 90 补充上门信息共用 -->
 <template>
-  <ElDialog v-model="visible" :title="isUpdate ? '编辑完工' : '上门'" width="820" destroy-on-close>
+  <ElDialog v-model="visible" :title="isUpdate ? '补充上门信息' : '上门'" width="820" destroy-on-close>
     <ElForm label-width="100px">
       <ElFormItem label="上门结果" required>
         <ElRadioGroup v-model="form.result" :disabled="isUpdate">

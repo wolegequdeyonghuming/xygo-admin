@@ -1,4 +1,5 @@
 import '../../models/order.dart';
+import '../../models/agent.dart';
 import '../http/api_client.dart';
 import '../storage/token_store.dart';
 
@@ -113,12 +114,42 @@ class OrderApi {
     await _client.post('/order/handle', data: data);
   }
 
-  Future<void> reopen(String id) async {
-    await _client.post('/order/reopen', data: {'id': id});
+  Future<void> reopen(String id, {String? remark}) async {
+    await _client.post('/order/reopen', data: {'id': id, 'remark': remark ?? ''});
+  }
+
+  Future<void> archiveChange(String id, int toStatus, {String? remark}) async {
+    await _client.post('/order/archive/change', data: {'id': id, 'toStatus': toStatus, 'remark': remark ?? ''});
+  }
+
+  Future<List<AgentOption>> agents() async {
+    return _client.get<List<AgentOption>>(
+      '/order/agents',
+      parser: (data) => (((data as Map)['list'] as List?) ?? const [])
+          .map((e) => AgentOption.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+
+  Future<List<BoardAgent>> board() async {
+    return _client.get<List<BoardAgent>>(
+      '/order/dispatch/board',
+      parser: (data) => (((data as Map)['list'] as List?) ?? const [])
+          .map((e) => BoardAgent.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+
+  Future<void> changePassword(String oldPassword, String newPassword) async {
+    await _client.post('/auth/changePassword', data: {'oldPassword': oldPassword, 'newPassword': newPassword});
   }
 
   Future<void> dispatch(String id, int agentId) async {
     await _client.post('/order/dispatch', data: {'id': id, 'agentId': agentId});
+  }
+
+  Future<void> reassign(String id, int agentId) async {
+    await _client.post('/order/reassign', data: {'id': id, 'agentId': agentId});
   }
 
   Future<void> delete(String id) async {
