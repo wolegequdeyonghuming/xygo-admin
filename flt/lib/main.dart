@@ -6,6 +6,7 @@ import 'app/router.dart';
 import 'app/theme.dart';
 import 'core/config/app_config.dart';
 import 'core/perms/permission_controller.dart';
+import 'core/site/site_info.dart';
 import 'core/ws/notice_socket.dart';
 import 'core/http/api_client.dart';
 import 'core/storage/token_store.dart';
@@ -31,6 +32,7 @@ class _XygoAppState extends ConsumerState<XygoApp> {
     super.initState();
     // 已登录直接进首页时也要拉权限，否则按钮和统计都显示不出来
     if (!TokenStore.isExpired) {
+      ref.read(siteInfoProvider.notifier).load();
       Future.microtask(() async {
         ref.read(permissionProvider.notifier).load();
         NoticeSocketController.start();
@@ -47,8 +49,9 @@ class _XygoAppState extends ConsumerState<XygoApp> {
 
   @override
   Widget build(BuildContext context) {
+    final site = ref.watch(siteInfoProvider);
     return MaterialApp.router(
-      title: '跑单',
+      title: site.siteName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       routerConfig: router,

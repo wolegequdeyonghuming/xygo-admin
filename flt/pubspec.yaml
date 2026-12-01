@@ -1,5 +1,5 @@
 name: xygomobile
-description: "跑单系统手机端（企业内部安卓）"
+description: "玖合一跑单系统手机端（企业内部安卓）"
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -22,7 +22,7 @@ dependencies:
   web_socket_channel: ^3.0.2
 
   # 模型与工具
-  intl: ^0.19.0
+  intl: 0.20.3
   json_annotation: ^4.9.0
 
   # 原生能力插件

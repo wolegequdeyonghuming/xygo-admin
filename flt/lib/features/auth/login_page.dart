@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../core/api/order_api.dart';
-import '../../core/http/api_client.dart';
 import '../../core/http/api_exception.dart';
+import '../../core/site/site_info.dart';
 import '../../core/ws/notice_socket.dart';
 import '../../core/perms/permission_controller.dart';
 
@@ -25,13 +24,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _password = TextEditingController();
   bool _loading = false;
   bool _obscure = true;
-  String _siteName = '跑单系统';
-  String _siteSubtitle = '';
 
   @override
   void initState() {
     super.initState();
-    _loadSite();
+    Future.microtask(() => ref.read(siteInfoProvider.notifier).load());
   }
 
   @override
@@ -39,22 +36,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     _account.dispose();
     _password.dispose();
     super.dispose();
-  }
-
-  Future<void> _loadSite() async {
-    try {
-      final base = apiClient.raw.options.baseUrl.replaceAll(RegExp('/admin\$'), '');
-      final res = await Dio().get('$base/site/index');
-      final data = res.data?['data'];
-      if (data != null && mounted) {
-        setState(() {
-          _siteName = data['siteName']?.toString() ?? _siteName;
-          _siteSubtitle = data['siteSubtitle']?.toString() ?? '';
-        });
-      }
-    } catch (_) {
-      // 站点信息拿不到就用默认
-    }
   }
 
   Future<void> _submit() async {
@@ -80,6 +61,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final site = ref.watch(siteInfoProvider);
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -99,13 +81,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 const SizedBox(height: 26),
                 Center(
                   child: Text(
-                    _siteName,
+                    site.siteName,
                     style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppTheme.text),
                   ),
                 ),
-                if (_siteSubtitle.isNotEmpty) ...[
+                if (site.siteSubtitle.isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  Center(child: Text(_siteSubtitle, style: const TextStyle(fontSize: 14, color: AppTheme.subText))),
+                  Center(child: Text(site.siteSubtitle, style: const TextStyle(fontSize: 14, color: AppTheme.subText))),
                 ],
                 const SizedBox(height: 36),
                 TextFormField(

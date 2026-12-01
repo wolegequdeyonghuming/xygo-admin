@@ -11,7 +11,7 @@ class AppConfig {
   static const _key = 'server_base_url';
 
   /// 默认地址，首次启动用
-  static const defaultBaseUrl = 'http://127.0.0.1:4096/admin';
+  static const defaultBaseUrl = 'http://192.168.14.26:4096/admin';
 
   static Future<AppConfig> load() async {
     final prefs = await SharedPreferences.getInstance();

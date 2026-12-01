@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../app/theme.dart';
 import '../../core/api/order_api.dart';
 import '../../core/perms/permission_controller.dart';
+import '../../core/site/site_info.dart';
 import '../../core/ws/notice_center.dart';
 import '../../core/ws/notice_socket.dart';
 import '../../models/order.dart';
@@ -178,7 +179,12 @@ class _HomePageState extends ConsumerState<HomePage> {
               child: Image.asset('assets/images/logo.webp', width: 28, height: 28, fit: BoxFit.cover),
             ),
             const SizedBox(width: 8),
-            const Text('跑单', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            Consumer(
+              builder: (context, ref, _) {
+                final site = ref.watch(siteInfoProvider);
+                return Text(site.siteName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700));
+              },
+            ),
           ],
         ),
         actions: [
