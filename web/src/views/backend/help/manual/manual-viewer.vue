@@ -79,6 +79,15 @@
 </script>
 
 <style lang="scss" scoped>
+  .doc-markdown-body :deep(img) {
+    display: block;
+    max-width: 100%;
+    margin: 14px auto;
+    border-radius: 12px;
+    border: 1px solid #e3e8f0;
+    box-shadow: 0 6px 18px rgba(50, 50, 93, 0.08);
+  }
+
   .text-clay-foreground {
     color: #32325d;
   }
