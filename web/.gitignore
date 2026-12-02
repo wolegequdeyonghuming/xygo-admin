@@ -9,3 +9,6 @@ dist-ssr
 src/types/import/auto-imports.d.ts
 src/types/import/components.d.ts
 .auto-import.json
+
+# esbuild 临时目录（打包脚本用）
+.tmp/
