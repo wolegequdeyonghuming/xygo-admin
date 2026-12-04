@@ -12,7 +12,7 @@ class ApiClient {
   ApiClient() {
     _dio = Dio(
       BaseOptions(
-        baseUrl: 'http://127.0.0.1:4096/admin',
+        baseUrl: 'http://81.71.150.152:4096/admin',
         connectTimeout: const Duration(seconds: 15),
         receiveTimeout: const Duration(seconds: 20),
         headers: {'Content-Type': 'application/json'},
