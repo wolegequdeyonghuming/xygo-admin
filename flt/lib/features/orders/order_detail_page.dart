@@ -379,7 +379,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> with SingleTi
           _kv('是否完工', d.str('isCompleted') == '1' ? '已完工' : '未完工'),
           _kv('话补', d.str('subsidyAmount')),
           _kv('工号', d.str('agencyNo')),
-          _kv('是否纯新增', d.str('isNew')),
+          _kv('是否纯新增', _yesNo(d.str('isNew'))),
         ]),
         if (status == 50 || status == 60) ...[
           const SizedBox(height: 12),
