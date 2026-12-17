@@ -23,6 +23,7 @@ class _DispatchPageState extends State<DispatchPage> {
   int? _selected;
   bool _submitting = false;
   String? _error;
+  bool _unauthorized = false;
 
   @override
   void initState() {
@@ -34,12 +35,20 @@ class _DispatchPageState extends State<DispatchPage> {
     setState(() {
       _loading = true;
       _error = null;
+      _unauthorized = false;
     });
     try {
       final board = await orderApi.board();
       if (!mounted) return;
       setState(() {
         _board = board;
+        _loading = false;
+      });
+    } on UnauthorizedException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.message;
+        _unauthorized = true;
         _loading = false;
       });
     } on ApiException catch (e) {
@@ -87,7 +96,18 @@ class _DispatchPageState extends State<DispatchPage> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_error!), TextButton(onPressed: _load, child: const Text('重试'))]))
+              ? Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(_error!),
+                      TextButton(
+                        onPressed: _unauthorized ? () => context.go('/login') : _load,
+                        child: Text(_unauthorized ? '重新登录' : '重试'),
+                      ),
+                    ],
+                  ),
+                )
               : ListView.separated(
                   padding: const EdgeInsets.all(12),
                   itemCount: _board.length,

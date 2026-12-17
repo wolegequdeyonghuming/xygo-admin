@@ -38,12 +38,11 @@ class _XygoAppState extends ConsumerState<XygoApp> {
         NoticeSocketController.start();
       });
     }
-    // 登录失效统一处理：清状态、回登录页、给提示
+    // 登录失效统一处理：清状态、停推送、给提示；页面展示「重新登录」按钮，由用户点击跳转
     onUnauthorized = (message) {
       NoticeSocketController.stop();
       ref.read(permissionProvider.notifier).reset();
       rootScaffoldMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(message)));
-      router.go(Routes.login);
     };
   }
 

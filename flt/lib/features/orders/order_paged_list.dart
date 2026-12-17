@@ -64,6 +64,7 @@ class OrderPagedListState extends ConsumerState<OrderPagedList> {
   bool _loadingMore = false;
   bool _hasMore = true;
   String? _error;
+  bool _unauthorized = false;
 
   @override
   void initState() {
@@ -109,6 +110,7 @@ class OrderPagedListState extends ConsumerState<OrderPagedList> {
     setState(() {
       _loading = true;
       _error = null;
+      _unauthorized = false;
       _page = 1;
       _hasMore = true;
     });
@@ -135,6 +137,13 @@ class OrderPagedListState extends ConsumerState<OrderPagedList> {
           ..addAll(res.list);
         _total = res.total;
         _hasMore = res.hasMore;
+        _loading = false;
+      });
+    } on UnauthorizedException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.message;
+        _unauthorized = true;
         _loading = false;
       });
     } on ApiException catch (e) {
@@ -178,6 +187,14 @@ class OrderPagedListState extends ConsumerState<OrderPagedList> {
         _items.addAll(res.list);
         _hasMore = res.hasMore;
       });
+    } on UnauthorizedException catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.message;
+          _unauthorized = true;
+          _items.clear();
+        });
+      }
     } catch (_) {
       // 加载更多失败不打断列表
     } finally {
@@ -193,7 +210,11 @@ class OrderPagedListState extends ConsumerState<OrderPagedList> {
       return const Center(child: CircularProgressIndicator());
     }
     if (_error != null && _items.isEmpty) {
-      return EmptyState(text: _error!, onRetry: _reload);
+      return EmptyState(
+        text: _error!,
+        onRelogin: _unauthorized ? () => context.go('/login') : null,
+        onRetry: _unauthorized ? null : _reload,
+      );
     }
     if (_items.isEmpty) {
       return RefreshIndicator(

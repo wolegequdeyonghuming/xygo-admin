@@ -70,8 +70,8 @@ class ApiClient {
     final code = body['code'];
     if (code != 0) {
       final message = (body['message'] ?? '请求失败').toString();
-      if (code == 401 || code == 62) {
-        // 401 或后端未登录码
+      if (code == 401 || code == 61 || code == 10010) {
+        // 401 / 未登录或登录失效 / 账号被踢下线
         TokenStore.clear();
         onUnauthorized?.call(message);
         throw UnauthorizedException(message);

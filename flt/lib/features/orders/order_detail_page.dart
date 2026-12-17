@@ -31,6 +31,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> with SingleTi
   List<OrderCommentItem> _comments = const [];
   bool _loading = true;
   String? _error;
+  bool _unauthorized = false;
   final _commentInput = TextEditingController();
 
   static const _fieldLabels = <String, String>{
@@ -108,6 +109,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> with SingleTi
     setState(() {
       _loading = true;
       _error = null;
+      _unauthorized = false;
     });
     try {
       final results = await Future.wait([
@@ -120,6 +122,13 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> with SingleTi
         _detail = results[0] as OrderDetail;
         _flow = results[1] as List<OrderFlowItem>;
         _comments = results[2] as List<OrderCommentItem>;
+        _loading = false;
+      });
+    } on UnauthorizedException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.message;
+        _unauthorized = true;
         _loading = false;
       });
     } on ApiException catch (e) {
@@ -258,7 +267,18 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> with SingleTi
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_error!), TextButton(onPressed: _load, child: const Text('重试'))]))
+              ? Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(_error!),
+                      TextButton(
+                        onPressed: _unauthorized ? () => context.go('/login') : _load,
+                        child: Text(_unauthorized ? '重新登录' : '重试'),
+                      ),
+                    ],
+                  ),
+                )
               : Column(
                   children: [
                     if (item != null) _header(item),
