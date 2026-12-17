@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/refresh/refresh_bus.dart';
 import '../../app/theme.dart';
 import '../../core/api/order_api.dart';
 import '../../core/http/api_exception.dart';
@@ -50,6 +51,7 @@ class _HandlePageState extends State<HandlePage> {
     try {
       await orderApi.handle({'id': widget.orderId, 'outcome': _outcome, 'archiveRemark': _remark.text.trim()});
       if (!mounted) return;
+      refreshBus.notifyDataChanged();
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已处理')));
       context.pop(true);
     } on ApiException catch (e) {

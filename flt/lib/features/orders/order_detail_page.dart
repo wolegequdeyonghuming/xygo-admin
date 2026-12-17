@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/refresh/refresh_bus.dart';
 import '../../app/theme.dart';
 import '../../core/api/order_api.dart';
 import '../../core/http/api_exception.dart';
@@ -207,6 +208,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> with SingleTi
     try {
       await orderApi.reopen(widget.orderId);
       if (!mounted) return;
+      refreshBus.notifyDataChanged();
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已激活')));
       _load();
     } on ApiException catch (e) {
@@ -234,6 +236,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> with SingleTi
     try {
       await orderApi.archiveChange(widget.orderId, target);
       if (!mounted) return;
+      refreshBus.notifyDataChanged();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('已转为$targetName')));
       _load();
     } on ApiException catch (e) {
@@ -596,6 +599,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> with SingleTi
     try {
       await orderApi.delete(widget.orderId);
       if (!mounted) return;
+      refreshBus.notifyDataChanged();
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已删除')));
       context.pop();
     } on ApiException catch (e) {

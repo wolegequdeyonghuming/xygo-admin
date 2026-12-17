@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/refresh/refresh_bus.dart';
 import '../core/storage/token_store.dart';
 import '../features/auth/login_page.dart';
 import '../features/home/home_page.dart';
@@ -104,7 +105,10 @@ class AppShell extends StatelessWidget {
       body: PhoneShell(child: navigationShell),
       bottomNavigationBar: NavigationBar(
         selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: (index) => navigationShell.goBranch(index, initialLocation: index == navigationShell.currentIndex),
+        onDestinationSelected: (index) {
+          if (index == 0) refreshBus.notifyHome();
+          navigationShell.goBranch(index, initialLocation: index == navigationShell.currentIndex);
+        },
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: '首页'),
           NavigationDestination(icon: Icon(Icons.list_alt_outlined), selectedIcon: Icon(Icons.list_alt), label: '订单'),

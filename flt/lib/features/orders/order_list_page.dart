@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../app/theme.dart';
 import '../../core/perms/permission_controller.dart';
+import '../../core/refresh/refresh_bus.dart';
 import '../../models/order.dart';
 import 'order_paged_list.dart';
 
@@ -18,6 +19,7 @@ class OrderListPage extends ConsumerStatefulWidget {
 class _OrderListPageState extends ConsumerState<OrderListPage> {
   final _search = TextEditingController();
   int _tab = 0;
+  int _refreshTick = 0;
 
   DateTimeRange? _scheduleRange;
   DateTimeRange? _visitRange;
@@ -31,7 +33,18 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
   List<int> _statusFilter = const [];
 
   @override
+  void initState() {
+    super.initState();
+    refreshBus.orders.addListener(_onOrdersRefresh);
+  }
+
+  void _onOrdersRefresh() {
+    if (mounted) setState(() => _refreshTick++);
+  }
+
+  @override
   void dispose() {
+    refreshBus.orders.removeListener(_onOrdersRefresh);
     _search.dispose();
     _orderNo.dispose();
     super.dispose();
@@ -220,6 +233,7 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
           Expanded(
             child: OrderPagedList(
               key: ValueKey('${statuses.join(',')}-$_keywordValue-$_orderNoValue-${_scheduleRange?.start}-${_visitRange?.start}-${_statusFilter.join(',')}'),
+              refreshTick: _refreshTick,
               statuses: statuses,
               keyword: _keywordValue.isEmpty ? null : _keywordValue,
               orderNo: _orderNoValue.isEmpty ? null : _orderNoValue,

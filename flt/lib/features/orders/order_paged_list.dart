@@ -29,6 +29,7 @@ class OrderPagedList extends ConsumerStatefulWidget {
     this.hasAgent = false,
     this.onRefreshed,
     this.onTapOrder,
+    this.refreshTick = 0,
     this.emptyText = '暂无订单',
   });
 
@@ -48,6 +49,7 @@ class OrderPagedList extends ConsumerStatefulWidget {
   final bool hasAgent;
   final VoidCallback? onRefreshed;
   final void Function(OrderListItem item)? onTapOrder;
+  final int refreshTick;
   final String emptyText;
 
   @override
@@ -87,7 +89,8 @@ class OrderPagedListState extends ConsumerState<OrderPagedList> {
         oldWidget.visitDateEnd != widget.visitDateEnd ||
         oldWidget.lastActionStart != widget.lastActionStart ||
         oldWidget.lastActionEnd != widget.lastActionEnd ||
-        oldWidget.hasAgent != widget.hasAgent;
+        oldWidget.hasAgent != widget.hasAgent ||
+        oldWidget.refreshTick != widget.refreshTick;
     if (changed) _reload();
   }
 
@@ -251,7 +254,9 @@ class OrderPagedListState extends ConsumerState<OrderPagedList> {
               if (widget.onTapOrder != null) {
                 widget.onTapOrder!(item);
               } else {
-                context.push('/order/${item.id}');
+                context.push('/order/${item.id}').then((_) {
+                  if (mounted) _reload();
+                });
               }
             },
           );

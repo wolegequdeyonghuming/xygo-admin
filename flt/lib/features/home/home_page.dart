@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../app/theme.dart';
 import '../../core/api/order_api.dart';
 import '../../core/perms/permission_controller.dart';
+import '../../core/refresh/refresh_bus.dart';
 import '../../core/site/site_info.dart';
 import '../../core/ws/notice_center.dart';
 import '../../core/ws/notice_socket.dart';
@@ -43,16 +44,17 @@ class _StatFilter {
   final bool hasAgent;
 }
 
-class _HomePageState extends ConsumerState<HomePage> {
+class _HomePageState extends ConsumerState<HomePage> with WidgetsBindingObserver {
   OrderStats _stats = OrderStats.empty();
   int? _selected;
   _StatFilter _filter = const _StatFilter();
   bool _loading = true;
-  final _listKey = GlobalKey<OrderPagedListState>();
+  int _refreshTick = 0;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadStats();
     // 进入首页拉一次未读
     Future.microtask(() {
@@ -62,6 +64,26 @@ class _HomePageState extends ConsumerState<HomePage> {
     noticeSocket.onNotice = (msg) {
       if (mounted) ref.read(unreadProvider.notifier).increment();
     };
+    refreshBus.home.addListener(_onHomeRefresh);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    refreshBus.home.removeListener(_onHomeRefresh);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // 从后台切回前台时也刷新
+    if (state == AppLifecycleState.resumed) _refreshAfterReturn();
+  }
+
+  void _onHomeRefresh() {
+    if (!mounted) return;
+    _loadStats();
+    setState(() => _refreshTick++);
   }
 
   Future<void> _loadStats() async {
@@ -75,11 +97,11 @@ class _HomePageState extends ConsumerState<HomePage> {
     }
   }
 
-  /// 首页从详情返回后刷新（详情 pop 回来的回调）
+  /// 回到首页后刷新：统计 + 列表
   void _refreshAfterReturn() {
     if (!mounted) return;
     _loadStats();
-    _listKey.currentState?.refresh();
+    setState(() => _refreshTick++);
   }
 
   void _select(int index, _StatFilter filter) {
@@ -216,6 +238,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 4), child: _statsGrid(cards)),
           Expanded(
             child: OrderPagedList(
+              refreshTick: _refreshTick,
               statuses: statuses,
               createdDateStart: _filter.createdStart,
               createdDateEnd: _filter.createdEnd,
@@ -237,7 +260,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                   width: MediaQuery.sizeOf(context).width * 0.8,
                   height: 48,
                   child: FilledButton.icon(
-                    onPressed: () => context.push('/order/new').then((_) => _loadStats()),
+                    onPressed: () => context.push('/order/new').then((_) => _refreshAfterReturn()),
                     icon: const Icon(Icons.add_circle_outline, size: 18),
                     label: const Text('录单'),
                   ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/refresh/refresh_bus.dart';
 import '../../app/theme.dart';
 import '../../core/api/order_api.dart';
 import '../../core/http/api_exception.dart';
@@ -146,6 +147,7 @@ class _VisitPageState extends State<VisitPage> {
         },
       });
       if (!mounted) return;
+      refreshBus.notifyDataChanged();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.update ? '已保存' : '已提交')));
       context.pop(true);
     } on ApiException catch (e) {
