@@ -7,17 +7,13 @@ import 'status_tag.dart';
 
 /// 订单卡片
 class OrderCard extends StatelessWidget {
-  const OrderCard({super.key, required this.item, required this.onTap, this.onAction});
+  const OrderCard({super.key, required this.item, required this.onTap});
 
   final OrderListItem item;
   final VoidCallback onTap;
-  final void Function(OrderAction action)? onAction;
 
   @override
   Widget build(BuildContext context) {
-    // 卡片只显示待办类业务动作，编辑完工这类补充动作不占卡片位置
-    final business = {'appoint', 'visit', 'dispatch', 'reassign', 'handle', 'reopen', 'archiveChange'};
-    final primary = item.actions.where((a) => a.enabled && business.contains(a.code)).take(1).toList();
     final meta = [
       if (item.areaLabel.isNotEmpty) item.areaLabel,
       if (item.businessType.isNotEmpty) item.businessType,
@@ -86,27 +82,9 @@ class OrderCard extends StatelessWidget {
                 Text(meta, style: const TextStyle(fontSize: 12, color: AppTheme.subText)),
               ],
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '责任人 ${item.handlerName.isEmpty ? '-' : item.handlerName}',
-                      style: const TextStyle(fontSize: 12, color: AppTheme.subText),
-                    ),
-                  ),
-                  if (primary.isNotEmpty && onAction != null)
-                    FilledButton.tonal(
-                      onPressed: () => onAction!(primary.first),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 34),
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        backgroundColor: AppTheme.primary.withValues(alpha: 0.1),
-                        foregroundColor: AppTheme.primary,
-                        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                      ),
-                      child: Text(primary.first.label),
-                    ),
-                ],
+              Text(
+                '责任人 ${item.handlerName.isEmpty ? '-' : item.handlerName}',
+                style: const TextStyle(fontSize: 12, color: AppTheme.subText),
               ),
             ],
           ),

@@ -32,8 +32,8 @@ class _VisitPageState extends State<VisitPage> {
   final _broadband = TextEditingController();
   final _subsidy = TextEditingController();
   final _agencyNo = TextEditingController();
-  bool _isRuralOrder = false;
-  bool _isCompleted = false;
+  String? _isRuralOrder;
+  String? _isCompleted;
   String? _isNew;
   bool _submitting = false;
   bool _loading = true;
@@ -41,7 +41,12 @@ class _VisitPageState extends State<VisitPage> {
   @override
   void initState() {
     super.initState();
-    _loadExisting();
+    // 只有「补充上门信息」才回填已有数据，新上门按空白表单
+    if (widget.update) {
+      _loadExisting();
+    } else {
+      _loading = false;
+    }
   }
 
   Future<void> _loadExisting() async {
@@ -63,8 +68,10 @@ class _VisitPageState extends State<VisitPage> {
         _broadband.text = d.str('broadbandAccount');
         _subsidy.text = d.str('subsidyAmount');
         _agencyNo.text = d.str('agencyNo');
-        _isRuralOrder = d.str('isRuralOrder') == '1';
-        _isCompleted = d.str('isCompleted') == '1';
+        final rural = d.str('isRuralOrder');
+        final completed = d.str('isCompleted');
+        _isRuralOrder = rural.isEmpty ? null : rural;
+        _isCompleted = completed.isEmpty ? null : completed;
         final isNew = d.str('isNew');
         _isNew = isNew.isEmpty ? null : isNew;
       });
@@ -128,11 +135,11 @@ class _VisitPageState extends State<VisitPage> {
           'customerRealName': _realName.text.trim(),
           'customerIdNumber': _idNumber.text.trim(),
           'paidAmount': double.tryParse(_paidAmount.text.trim()),
-          'isRuralOrder': _isRuralOrder ? 1 : 0,
+          'isRuralOrder': _isRuralOrder == null ? null : (_isRuralOrder == '1' ? 1 : 0),
           'newPhoneNo': _newPhone.text.trim(),
           'deviceSerial': _deviceSerial.text.trim(),
           'broadbandAccount': _broadband.text.trim(),
-          'isCompleted': _isCompleted ? 1 : 0,
+          'isCompleted': _isCompleted == null ? null : (_isCompleted == '1' ? 1 : 0),
           'subsidyAmount': double.tryParse(_subsidy.text.trim()),
           'agencyNo': _agencyNo.text.trim(),
           'isNew': _isNew ?? '',
@@ -197,23 +204,14 @@ class _VisitPageState extends State<VisitPage> {
                   _text(_realName, '客户实际姓名'),
                   _text(_idNumber, '身份证号'),
                   _number(_paidAmount, '实缴额度'),
-                  _switch('是否乡下单', _isRuralOrder, (v) => setState(() => _isRuralOrder = v)),
+                  _yesNoDropdown('是否乡下单', _isRuralOrder, (v) => setState(() => _isRuralOrder = v)),
                   _text(_newPhone, '新开号码', keyboard: TextInputType.phone),
                   _text(_deviceSerial, '终端串码'),
                   _text(_broadband, '宽带账号'),
-                  _switch('是否完工', _isCompleted, (v) => setState(() => _isCompleted = v)),
+                  _yesNoDropdown('是否完工', _isCompleted, (v) => setState(() => _isCompleted = v)),
                   _number(_subsidy, '话补'),
                   _text(_agencyNo, '工号'),
-                  DropdownButtonFormField<String?>(
-                    value: _isNew,
-                    items: const [
-                      DropdownMenuItem<String?>(value: null, child: Text('请选择')),
-                      DropdownMenuItem<String?>(value: '1', child: Text('是')),
-                      DropdownMenuItem<String?>(value: '0', child: Text('否')),
-                    ],
-                    onChanged: (v) => setState(() => _isNew = v),
-                    decoration: const InputDecoration(labelText: '是否纯新增'),
-                  ),
+                  _yesNoDropdown('是否纯新增', _isNew, (v) => setState(() => _isNew = v)),
                 ],
                 const SizedBox(height: 24),
                 FilledButton(
@@ -247,15 +245,18 @@ class _VisitPageState extends State<VisitPage> {
     );
   }
 
-  Widget _switch(String label, bool value, ValueChanged<bool> onChanged) {
+  Widget _yesNoDropdown(String label, String? value, ValueChanged<String?> onChanged) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: SwitchListTile(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: DropdownButtonFormField<String?>(
         value: value,
+        items: const [
+          DropdownMenuItem<String?>(value: null, child: Text('请选择')),
+          DropdownMenuItem<String?>(value: '1', child: Text('是')),
+          DropdownMenuItem<String?>(value: '0', child: Text('否')),
+        ],
         onChanged: onChanged,
-        title: Text(label, style: const TextStyle(fontSize: 14)),
-        contentPadding: EdgeInsets.zero,
-        controlAffinity: ListTileControlAffinity.trailing,
+        decoration: InputDecoration(labelText: label),
       ),
     );
   }

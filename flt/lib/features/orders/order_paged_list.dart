@@ -254,23 +254,10 @@ class OrderPagedListState extends ConsumerState<OrderPagedList> {
                 context.push('/order/${item.id}');
               }
             },
-            onAction: (action) => _runAction(action, item),
           );
         },
       ),
     );
   }
 
-  void _runAction(OrderAction action, OrderListItem item) {
-    switch (action.code) {
-      case 'appoint':
-        context.push('/order/${item.id}/appoint');
-      case 'visit':
-        context.push('/order/${item.id}/visit');
-      case 'visitUpdate':
-        context.push('/order/${item.id}/visit?update=1');
-      default:
-        context.push('/order/${item.id}');
-    }
-  }
 }
