@@ -26,3 +26,63 @@ type AppVersionLatestReq struct {
 type AppVersionLatestRes struct {
 	in.AppVersionLatestModel
 }
+
+// ==================== 版本管理 ====================
+
+// AppVersionListReq 版本列表
+type AppVersionListReq struct {
+	g.Meta `path:"/admin/app/version/list" method:"get" tags:"App" summary:"版本列表"`
+	in.AppVersionListInp
+}
+
+// AppVersionListRes 版本列表出参
+type AppVersionListRes struct {
+	in.AppVersionListModel
+}
+
+// AppVersionSaveReq 保存版本
+type AppVersionSaveReq struct {
+	g.Meta `path:"/admin/app/version/save" method:"post" tags:"App" summary:"保存版本"`
+	in.AppVersionSaveInp
+}
+
+// AppVersionSaveRes 保存版本出参
+type AppVersionSaveRes struct {
+	in.AppVersionSaveModel
+}
+
+// AppVersionDeleteReq 删除版本
+type AppVersionDeleteReq struct {
+	g.Meta `path:"/admin/app/version/delete" method:"post" tags:"App" summary:"删除版本"`
+	in.AppVersionIdInp
+}
+
+// AppVersionDeleteRes 删除版本出参
+type AppVersionDeleteRes struct{}
+
+// AppVersionSetCurrentReq 设为当前版本
+type AppVersionSetCurrentReq struct {
+	g.Meta `path:"/admin/app/version/setCurrent" method:"post" tags:"App" summary:"设为当前版本"`
+	in.AppVersionIdInp
+}
+
+// AppVersionSetCurrentRes 设为当前版本出参
+type AppVersionSetCurrentRes struct{}
+
+// AppVersionUploadReq 上传 APK
+type AppVersionUploadReq struct {
+	g.Meta `path:"/admin/app/version/upload" method:"post" mime:"multipart/form-data" tags:"App" summary:"上传 APK"`
+}
+
+// AppVersionUploadRes 上传 APK 出参
+type AppVersionUploadRes struct {
+	in.AppVersionUploadModel
+}
+
+// AppVersionGetLatestReq 下载最新 APK（公开，登录页二维码指向这里）
+type AppVersionGetLatestReq struct {
+	g.Meta `path:"/app/version/getLatest" method:"get" tags:"App" summary:"下载最新 APK"`
+}
+
+// AppVersionGetLatestRes 下载最新 APK 出参
+type AppVersionGetLatestRes struct{}

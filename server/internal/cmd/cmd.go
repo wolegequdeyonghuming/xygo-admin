@@ -142,6 +142,7 @@ var (
 				group.Bind(
 					system.NewV1(),
 					site.NewV1(),
+					app.NewPublicV1(),
 				)
 
 				// 后台管理接口（带鉴权）

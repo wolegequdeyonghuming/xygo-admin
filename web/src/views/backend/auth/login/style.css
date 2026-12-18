@@ -2,7 +2,7 @@
 
 /* 授权页右侧区域 */
 .auth-right-wrap {
-  @apply absolute inset-0 w-[440px] h-[650px] py-[5px] m-auto overflow-hidden
+  @apply absolute inset-0 w-[440px] h-[760px] py-[5px] m-auto overflow-hidden
     max-sm:px-7 max-sm:w-full
     animate-[slideInRight_0.6s_cubic-bezier(0.25,0.46,0.45,0.94)_forwards]
     max-md:animate-none;
@@ -34,5 +34,37 @@
   to {
     opacity: 1;
     transform: translateX(0);
+  }
+}
+
+/* 安卓客户端下载二维码 */
+.app-download {
+  margin-top: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+
+  .app-download-title {
+    font-size: 13px;
+    color: #6b7280;
+  }
+
+  .app-download-qr {
+    padding: 8px;
+    border-radius: 12px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    line-height: 0;
+  }
+
+  .app-download-link {
+    font-size: 12px;
+    color: var(--theme-color, #5a8dee);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }

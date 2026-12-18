@@ -84,6 +84,15 @@
               }}</RouterLink>
             </div>-->
           </ElForm>
+
+          <!-- 安卓客户端下载二维码 -->
+          <div class="app-download">
+            <div class="app-download-title">扫码下载安卓客户端</div>
+            <div class="app-download-qr">
+              <QrcodeVue :value="apkUrl" :size="128" level="M" />
+            </div>
+            <a class="app-download-link" :href="apkUrl" target="_blank" rel="noopener">无法扫码？点此下载最新安装包</a>
+          </div>
         </div>
       </div>
     </div>
@@ -99,6 +108,7 @@
   import { ADMIN_BASE_PATH } from '@/router/routesAlias'
   import { ElNotification, type FormInstance, type FormRules } from 'element-plus'
   import ArtClickCaptcha from '@/components/core/forms/art-click-captcha/index.vue'
+  import QrcodeVue from 'qrcode.vue'
 
   defineOptions({ name: 'Login' })
 
@@ -114,6 +124,9 @@
 
   const siteStore = useSiteStore()
   const systemName = computed(() => siteStore.getSiteName())
+
+  // 最新安卓安装包下载地址（公开接口，直接返回 APK 文件流）
+  const apkUrl = computed(() => `${window.location.origin}/app/version/getLatest`)
 
   const isInputFocused = ref(false)
   const passwordVisible = ref(false)

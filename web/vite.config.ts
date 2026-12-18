@@ -51,6 +51,11 @@ export default ({ mode }: { mode: string }) => {
           target: VITE_API_PROXY_URL,
           changeOrigin: true
         },
+        // APP 最新安装包公开下载
+        '/app': {
+          target: VITE_API_PROXY_URL,
+          changeOrigin: true
+        },
         // 公共验证码接口代理
         '/captcha': {
           target: VITE_API_PROXY_URL,

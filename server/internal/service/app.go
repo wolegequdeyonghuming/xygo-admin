@@ -19,6 +19,13 @@ import (
 // IApp APP 版本服务
 type IApp interface {
 	Latest(ctx context.Context, currentCode int) (*in.AppVersionLatestModel, error)
+	// 版本管理
+	List(ctx context.Context, inp *in.AppVersionListInp) (*in.AppVersionListModel, error)
+	Save(ctx context.Context, inp *in.AppVersionSaveInp) (*in.AppVersionSaveModel, error)
+	Delete(ctx context.Context, id int64) error
+	SetCurrent(ctx context.Context, id int64) error
+	// Current 当前最新版本（供下载使用）
+	Current(ctx context.Context) (*in.AppVersionItem, error)
 }
 
 var localApp IApp
