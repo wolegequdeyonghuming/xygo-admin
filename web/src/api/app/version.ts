@@ -68,7 +68,7 @@ export function uploadAppApk(file: File, onProgress?: (percent: number) => void)
 
 /** 最新 APK 下载地址（公开，登录页二维码指向此地址） */
 export function getLatestApkUrl() {
-  return `${window.location.origin}/app/version/getLatest`
+  return `${window.location.origin}/admin/app/version/getLatest`
 }
 
 /** 某个版本文件的下载地址 */

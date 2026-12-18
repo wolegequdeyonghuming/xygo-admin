@@ -26,8 +26,8 @@ func AdminAuth(r *ghttp.Request) {
 	}
 	contexts.Init(r, customCtx)
 
-	// 登录和刷新接口放行
-	if path == "/admin/auth/login" || path == "/admin/auth/refresh" {
+	// 登录、刷新和 APP 最新安装包下载接口放行（二维码扫码下载无需登录）
+	if path == "/admin/auth/login" || path == "/admin/auth/refresh" || path == "/admin/app/version/getLatest" {
 		r.Middleware.Next()
 		return
 	}

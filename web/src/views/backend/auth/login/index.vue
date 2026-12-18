@@ -126,7 +126,7 @@
   const systemName = computed(() => siteStore.getSiteName())
 
   // 最新安卓安装包下载地址（公开接口，直接返回 APK 文件流）
-  const apkUrl = computed(() => `${window.location.origin}/app/version/getLatest`)
+  const apkUrl = computed(() => `${window.location.origin}/admin/app/version/getLatest`)
 
   const isInputFocused = ref(false)
   const passwordVisible = ref(false)

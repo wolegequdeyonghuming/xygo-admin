@@ -128,15 +128,15 @@ func NewPublicV1() *PublicControllerV1 {
 	return &PublicControllerV1{}
 }
 
-// AppVersionGetLatest 直接返回最新版本 APK 文件流
-func (c *PublicControllerV1) AppVersionGetLatest(ctx context.Context, req *appapi.AppVersionGetLatestReq) (res *appapi.AppVersionGetLatestRes, err error) {
+// serveLatestApk 输出最新版本 APK 文件流
+func serveLatestApk(ctx context.Context) error {
 	item, err := service.App().Current(ctx)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	filePath := strings.TrimSpace(item.FilePath)
 	if filePath == "" {
-		return nil, gerror.New("安装包文件不存在")
+		return gerror.New("安装包文件不存在")
 	}
 	var content []byte
 	if strings.HasPrefix(filePath, "http://") || strings.HasPrefix(filePath, "https://") {
@@ -146,15 +146,31 @@ func (c *PublicControllerV1) AppVersionGetLatest(ctx context.Context, req *appap
 		content = gfile.GetBytes(local)
 	}
 	if len(content) == 0 {
-		return nil, gerror.New("安装包文件不存在")
+		return gerror.New("安装包文件不存在")
 	}
 	r := ghttp.RequestFromCtx(ctx)
 	if r == nil {
-		return nil, gerror.New("请求上下文异常")
+		return gerror.New("请求上下文异常")
 	}
 	name := "xygo-" + item.VersionName + ".apk"
 	r.Response.Header().Set("Content-Type", "application/vnd.android.package-archive")
 	r.Response.Header().Set("Content-Disposition", "attachment; filename=\""+name+"\"")
 	r.Response.Write(content)
+	return nil
+}
+
+// AppVersionGetLatestAdmin 后台路径下载最新 APK（AdminAuth 白名单放行，无需登录）
+func (c *ControllerV1) AppVersionGetLatestAdmin(ctx context.Context, req *appapi.AppVersionGetLatestAdminReq) (res *appapi.AppVersionGetLatestAdminRes, err error) {
+	if err = serveLatestApk(ctx); err != nil {
+		return nil, err
+	}
+	return &appapi.AppVersionGetLatestAdminRes{}, nil
+}
+
+// AppVersionGetLatest 直接返回最新版本 APK 文件流（公开路径）
+func (c *PublicControllerV1) AppVersionGetLatest(ctx context.Context, req *appapi.AppVersionGetLatestReq) (res *appapi.AppVersionGetLatestRes, err error) {
+	if err = serveLatestApk(ctx); err != nil {
+		return nil, err
+	}
 	return &appapi.AppVersionGetLatestRes{}, nil
 }

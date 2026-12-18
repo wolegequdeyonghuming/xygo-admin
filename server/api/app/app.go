@@ -86,3 +86,11 @@ type AppVersionGetLatestReq struct {
 
 // AppVersionGetLatestRes 下载最新 APK 出参
 type AppVersionGetLatestRes struct{}
+
+// AppVersionGetLatestAdminReq 下载最新 APK（后台路径，鉴权白名单放行）
+type AppVersionGetLatestAdminReq struct {
+	g.Meta `path:"/admin/app/version/getLatest" method:"get" tags:"App" summary:"下载最新 APK"`
+}
+
+// AppVersionGetLatestAdminRes 下载最新 APK 出参
+type AppVersionGetLatestAdminRes struct{}
