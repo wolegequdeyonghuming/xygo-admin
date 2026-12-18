@@ -84,6 +84,7 @@ final router = GoRouter(
       ),
     ),
     GoRoute(path: '/order/:id/handle', builder: (context, state) => PhoneShell(child: HandlePage(orderId: state.pathParameters['id']!))),
+    GoRoute(path: '/order/:id/record', builder: (context, state) => PhoneShell(child: RecordPage(orderId: state.pathParameters['id']!))),
     GoRoute(
       path: '/order/:id/edit',
       builder: (context, state) => PhoneShell(child: AdminEditPage(order: state.extra as OrderDetail)),

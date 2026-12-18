@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../app/router.dart';
 import '../../app/theme.dart';
@@ -22,6 +23,8 @@ class ProfilePage extends ConsumerStatefulWidget {
 
 class _ProfilePageState extends ConsumerState<ProfilePage> {
   bool _noticeOn = true;
+  String _versionName = '';
+  int _versionCode = 0;
 
   @override
   void initState() {
@@ -29,11 +32,19 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     NoticeSettings.enabled.then((v) {
       if (mounted) setState(() => _noticeOn = v);
     }).catchError((_) {});
+    PackageInfo.fromPlatform().then((info) {
+      if (mounted) {
+        setState(() {
+          _versionName = info.version;
+          _versionCode = int.tryParse(info.buildNumber) ?? 0;
+        });
+      }
+    }).catchError((_) {});
   }
 
   Future<void> _checkUpdate() async {
     try {
-      final info = await orderApi.checkUpdate(1);
+      final info = await orderApi.checkUpdate(_versionCode);
       if (info == null) {
         _toast('已是最新版本');
         return;
@@ -113,7 +124,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           const SizedBox(height: 12),
           _group([
             _item(Icons.lock_outline, '修改密码', onTap: () => context.push('/profile/password')),
-            _item(Icons.system_update_outlined, '检查更新', subtitle: '当前 1.0.0', onTap: _checkUpdate),
+            _item(Icons.system_update_outlined, '检查更新', subtitle: '当前 ${_versionName.isEmpty ? '1.0.1' : _versionName}', onTap: _checkUpdate),
             if (isAdmin)
               _item(Icons.delete_outline, '已删除订单', subtitle: '仅管理员可见', onTap: () => context.push('/order/deleted/list')),
             SwitchListTile(

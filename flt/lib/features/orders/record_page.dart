@@ -8,10 +8,14 @@ import '../../app/theme.dart';
 import '../../core/api/order_api.dart';
 import '../../core/http/api_client.dart';
 import '../../core/http/api_exception.dart';
+import '../../models/order.dart';
 
-/// 录单
+/// 录单 / 修改资料
 class RecordPage extends StatefulWidget {
-  const RecordPage({super.key});
+  const RecordPage({super.key, this.orderId});
+
+  /// 有值表示修改资料，空表示新建录单
+  final String? orderId;
 
   @override
   State<RecordPage> createState() => _RecordPageState();
@@ -29,13 +33,49 @@ class _RecordPageState extends State<RecordPage> {
   final _remark = TextEditingController();
   List<({int value, String label})> _areas = const [];
   int? _area;
+  String? _areaLabel;
   DateTime? _scheduleDate;
   bool _submitting = false;
+  bool _loading = false;
+
+  bool get _isEdit => widget.orderId != null && widget.orderId!.isNotEmpty;
 
   @override
   void initState() {
     super.initState();
+    _loading = _isEdit;
     _loadAreas();
+    if (_isEdit) _loadDetail();
+  }
+
+  Future<void> _loadDetail() async {
+    try {
+      final OrderDetail d = await orderApi.detail(widget.orderId!);
+      if (!mounted) return;
+      setState(() {
+        _name.text = d.listItem.customerName;
+        _phone.text = d.listItem.contactPhone;
+        _address.text = d.str('installAddress');
+        _business.text = d.listItem.businessType;
+        _available.text = d.str('availableTimeDesc');
+        _expiry.text = d.str('expiryDate');
+        _primaryTel.text = d.str('primaryTelNo');
+        _remark.text = d.str('remark');
+        final area = int.tryParse(d.str('area'));
+        _area = (area != null && area > 0) ? area : null;
+        _areaLabel = d.listItem.areaLabel.isEmpty ? null : d.listItem.areaLabel;
+        final sd = d.str('scheduleDate');
+        _scheduleDate = sd.isEmpty ? null : DateTime.tryParse(sd.replaceFirst(' ', 'T'));
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('加载订单资料失败')));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   Future<void> _loadAreas() async {
@@ -84,6 +124,7 @@ class _RecordPageState extends State<RecordPage> {
     setState(() => _submitting = true);
     try {
       await orderApi.saveRecord({
+        if (_isEdit) 'id': widget.orderId,
         'customerName': _name.text.trim(),
         'contactPhone': _phone.text.trim(),
         'area': _area ?? 0,
@@ -97,7 +138,7 @@ class _RecordPageState extends State<RecordPage> {
       });
       if (!mounted) return;
       refreshBus.notifyDataChanged();
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已录单')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_isEdit ? '已保存' : '已录单')));
       context.pop(true);
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -114,10 +155,12 @@ class _RecordPageState extends State<RecordPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('录单'),
+        title: Text(_isEdit ? '修改资料' : '录单'),
         bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(height: 1, color: AppTheme.line)),
       ),
-      body: Form(
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -140,7 +183,9 @@ class _RecordPageState extends State<RecordPage> {
               value: _area,
               items: [
                 const DropdownMenuItem<int?>(value: null, child: Text('请选择区县')),
-                ..._areas.map((a) => DropdownMenuItem(value: a.value, child: Text(a.label))),
+                if (_area != null && !_areas.any((a) => a.value == _area))
+                  DropdownMenuItem<int?>(value: _area, child: Text(_areaLabel ?? '区县 $_area')),
+                ..._areas.map((a) => DropdownMenuItem<int?>(value: a.value, child: Text(a.label))),
               ],
               onChanged: (v) => setState(() => _area = v),
               decoration: const InputDecoration(labelText: '区县'),
